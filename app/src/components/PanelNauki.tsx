@@ -11,12 +11,11 @@ import {
   minutyPrzerwy,
   naukaOdNowa,
   ocenialny,
-  douczanieOtwarte,
   minutyPrzemapowania,
   przemapowanieOtwarte,
   skonczPrzemapowanie,
   kluczZadania,
-  minutyDouczania,
+  opisDouczania,
   opisDni,
   przerwijDouczanie,
   przerwijNauke,
@@ -495,6 +494,7 @@ function KartaSektora({
 }) {
   const { j, wezly } = s
   const ileNowych = nowe.wezly.length + nowe.zadania.length
+  const opisD = opisDouczania(j)
   const [menu, setMenu] = useState(false)
   const kafelkow = wezly.filter(ocenialny)
   const uwaga = uwagaWielkosci(kafelkow.length)
@@ -639,7 +639,8 @@ function KartaSektora({
             <span>
               Powtórka {opisDni(dniDo(j.termin))}
               {slabe > 0 && <span className="znaczek"> słabe: {slabe}</span>}
-              {ileNowych > 0 && <span className="znaczek znaczek-nowe"> nowe: {ileNowych}</span>}
+              {!j.douczanie && ileNowych > 0 && <span className="znaczek znaczek-nowe"> nowe: {ileNowych}</span>}
+              {opisD && <span className="znaczek znaczek-nowe"> douczanie: {opisD.lacznie}</span>}
             </span>
             <button className="btn btn-maly" title="Powtórz teraz, przed terminem" onClick={onTest}>
               Powtórz teraz
@@ -647,36 +648,42 @@ function KartaSektora({
           </>
         )}
       </div>
-      {j.etap === 'powtorki' && j.douczanie && (
-        <div className="karta-sektora-etap karta-douczanie">
-          {j.douczanie.etap === 'mapowanie' ? (
-            <>
-              <span>
-                Douczanie: dopisz nowe ({j.douczanie.wezly.length + j.douczanie.zadania.length}) do mapy
-              </span>
-              <button className="btn btn-primary btn-maly" onClick={onMapuj}>
-                Mapuj nowe
-              </button>
-              <button className="btn btn-maly" onClick={() => skonczMapowanieDouczania(j.id)}>
-                Skończyłem
-              </button>
-            </>
-          ) : douczanieOtwarte(j) ? (
-            <>
-              <span>Po przerwie — test nowych gotowy</span>
-              <button className="btn btn-primary btn-maly" onClick={onTestNowych}>
-                Test nowych
-              </button>
-            </>
-          ) : (
-            <span className="karta-sektora-przerwa">
-              <Icon name="przerwa" size={0.95} /> Przerwa — test nowych za{' '}
-              {Math.max(0, Math.ceil(wez('przerwa') - minutyDouczania(j)))} min
+      {j.etap === 'powtorki' && j.douczanie && opisD && (
+        <div className="karta-sektora-etap karta-douczanie" data-douczanie={opisD.etap}>
+          <div className="karta-douczanie-opis">
+            <strong>Douczanie: {opisD.skladniki}</strong>
+            <span>
+              {opisD.etap === 'mapowanie' ? (
+                'Krok 1 z 3 — dopisz je do mapy.'
+              ) : opisD.etap === 'przerwa' ? (
+                <>
+                  <Icon name="przerwa" size={0.95} /> Krok 2 z 3 — przerwa, test za {opisD.zostalo} min.
+                </>
+              ) : (
+                'Krok 3 z 3 — po przerwie, test gotowy.'
+              )}{' '}
+              Termin sektora ({j.termin ? opisDni(dniDo(j.termin)) : "brak"}) zostaje.
             </span>
-          )}
-          <button className="btn btn-link" title="Nowe i tak wrócą w Powtórkach jako nowe" onClick={() => przerwijDouczanie(j.id)}>
-            Przerwij
-          </button>
+          </div>
+          <div className="karta-douczanie-przyciski">
+            {opisD.etap === 'mapowanie' ? (
+              <>
+                <button className="btn btn-primary btn-maly" onClick={onMapuj}>
+                  Mapuj
+                </button>
+                <button className="btn btn-maly" onClick={() => skonczMapowanieDouczania(j.id)}>
+                  Skończyłem
+                </button>
+              </>
+            ) : opisD.etap === 'gotowe' ? (
+              <button className="btn btn-primary btn-maly" onClick={onTestNowych}>
+                Test nowych ({opisD.lacznie})
+              </button>
+            ) : null}
+            <button className="btn btn-link" title="Te kafelki wrócą w Powtórkach jako nowe" onClick={() => przerwijDouczanie(j.id)}>
+              Przerwij
+            </button>
+          </div>
         </div>
       )}
       {j.etap === 'powtorki' && !j.douczanie && ileNowych > 0 && (

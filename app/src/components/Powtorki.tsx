@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Icon } from './Icon'
 import {
-  douczanieOtwarte,
   minutyPrzemapowania,
   przemapowanieOtwarte,
-  minutyDouczania,
+  opisDouczania,
+  dniDo,
   minutyPrzerwy,
   planNauki,
   przemapowany,
@@ -26,6 +26,35 @@ const min = (m: number) => (m <= 0 ? '0 min' : m < 1 ? '<1 min' : m < 60 ? `${Ma
 
 const RODZAJ: Record<Pozycja['rodzaj'], string> = { sektor: 'Sektor', fiszka: 'Fiszka', kafelek: 'Kafelek' }
 
+/** Kiedy powtórka sektora: dziś, jutro, za N dni. */
+const kiedy = (dni: number) =>
+  dni < 0 ? `zaległe ${-dni} ${-dni === 1 ? 'dzień' : 'dni'}` : dni === 0 ? 'dziś' : dni === 1 ? 'jutro' : `za ${dni} dni`
+
+/** Jeden wiersz listy „Na dziś" i „Jutro". */
+function Wiersz({ p, onStart }: { p: Pozycja; onStart?: (p: Pozycja) => void }) {
+  return (
+    <li className="powtorki-pozycja" data-rodzaj={p.rodzaj}>
+      <span className={`powtorki-rodzaj rodzaj-${p.rodzaj}`}>{p.klucze ? `Słabe kafelki (${p.klucze.length})` : RODZAJ[p.rodzaj]}</span>
+      <span className="powtorki-nazwa">
+        {p.nazwa}
+        {p.gdzie && <span className="powtorki-gdzie"> · {p.gdzie}</span>}
+      </span>
+      <span className="powtorki-info">
+        {p.nowy && <span className="znaczek">nowy</span>}
+        {p.rozszerzona && <span className="znaczek znaczek-rozsz">rozszerzona</span>}
+        {p.dni < 0 && <span className="znaczek znaczek-zalegle">{kiedy(p.dni)}</span>}
+        {p.kafelkow !== undefined && <span>{p.kafelkow} kaf.</span>}
+        <span>≈ {min(p.minuty)}</span>
+      </span>
+      {onStart && (
+        <button className="btn btn-primary" onClick={() => onStart(p)}>
+          Zacznij
+        </button>
+      )}
+    </li>
+  )
+}
+
 /** Powtórki: co dziś i ile jutro łącznie. Bez dziennego limitu — czego dziś
  *  nie zrobisz, przechodzi na jutro, a lista ustawia najpierw to, co
  *  najbardziej grozi zapomnieniem. */
@@ -40,6 +69,7 @@ export function Powtorki({ onStart, onOpenPath, onClose }: Props) {
 
   if (!plan) return <section className="powtorki" />
 
+  const gotoweWToku = plan.wToku.filter(gotowe).length
   const zalegle = plan.dzis.filter((p) => p.dni < 0).length
   const prog = wez('prog')
   const duzo = zalegle >= 5 || (prog > 0 && plan.minutyDzis > prog * 2)
@@ -70,6 +100,13 @@ export function Powtorki({ onStart, onOpenPath, onClose }: Props) {
             <strong>{plan.dzis.length}</strong>
             <span>≈ {min(plan.minutyDzis)}</span>
           </div>
+          {plan.wToku.length > 0 && (
+            <div className="powtorki-karta">
+              <span className="powtorki-karta-tytul">W toku</span>
+              <strong>{plan.wToku.length}</strong>
+              <span>{gotoweWToku > 0 ? `gotowe do zrobienia: ${gotoweWToku}` : 'czeka na przerwę lub mapowanie'}</span>
+            </div>
+          )}
           <div className="powtorki-karta">
             <span className="powtorki-karta-tytul">Jutro</span>
             <strong>{plan.jutro.length}</strong>
@@ -92,9 +129,9 @@ export function Powtorki({ onStart, onOpenPath, onClose }: Props) {
 
         {plan.wToku.length > 0 && (
           <>
-            <h3 className="powtorki-naglowek">W toku — powtórka zero</h3>
+            <h3 className="powtorki-naglowek">W toku — do dokończenia</h3>
             <ul className="powtorki-lista">
-              {plan.wToku.map((j) => (
+              {[...plan.wToku].sort((x, y) => Number(gotowe(y)) - Number(gotowe(x))).map((j) => (
                 <WToku key={j.id} j={j} onStart={onStart} onOpenPath={onOpenPath} />
               ))}
             </ul>
@@ -104,52 +141,30 @@ export function Powtorki({ onStart, onOpenPath, onClose }: Props) {
         <h3 className="powtorki-naglowek">Na dziś</h3>
         {plan.dzis.length === 0 ? (
           <p className="hint">
-            Na dziś nic. Sektory tworzysz w ścieżce, w widoku <strong>Nauka</strong>; tam też
-            zaczynasz ich naukę.
+            {gotoweWToku > 0
+              ? 'Żadnej powtórki z terminem na dziś — do zrobienia zostało tylko to, co w toku (wyżej).'
+              : plan.jutro.length > 0
+                ? 'Na dziś nic — odpoczywasz. Najbliższe powtórki są jutro (niżej).'
+                : plan.wToku.length > 0
+                  ? 'Na dziś nic. To, co w toku (wyżej), czeka na przerwę albo na Twoje mapowanie.'
+                  : 'Na dziś nic. Sektory tworzysz w ścieżce, w widoku Nauka; tam też zaczynasz ich naukę.'}
           </p>
         ) : (
           <ul className="powtorki-lista">
             {plan.dzis.map((p) => (
-              <li key={p.id} className="powtorki-pozycja" data-rodzaj={p.rodzaj}>
-                <span className={`powtorki-rodzaj rodzaj-${p.rodzaj}`}>{p.klucze ? `Słabe kafelki (${p.klucze.length})` : RODZAJ[p.rodzaj]}</span>
-                <span className="powtorki-nazwa">
-                  {p.nazwa}
-                  {p.gdzie && <span className="powtorki-gdzie"> · {p.gdzie}</span>}
-                </span>
-                <span className="powtorki-info">
-                  {p.nowy && <span className="znaczek">nowy</span>}
-                  {p.rozszerzona && <span className="znaczek znaczek-rozsz">rozszerzona</span>}
-                  {p.dni < 0 && (
-                    <span className="znaczek znaczek-zalegle">
-                      zaległe {-p.dni} {-p.dni === 1 ? 'dzień' : 'dni'}
-                    </span>
-                  )}
-                  {p.kafelkow !== undefined && <span>{p.kafelkow} kaf.</span>}
-                  <span>≈ {min(p.minuty)}</span>
-                </span>
-                <button className="btn btn-primary" onClick={() => start(p)}>
-                  Zacznij
-                </button>
-              </li>
+              <Wiersz key={p.id} p={p} onStart={start} />
             ))}
           </ul>
         )}
 
         {plan.jutro.length > 0 && (
-          <details className="powtorki-jutro">
+          <details className="powtorki-jutro" open={plan.dzis.length === 0}>
             <summary>
               Jutro: {plan.jutro.length} · ≈ {min(plan.minutyJutro)}
             </summary>
             <ul className="powtorki-lista">
               {plan.jutro.map((p) => (
-                <li key={p.id} className="powtorki-pozycja">
-                  <span className={`powtorki-rodzaj rodzaj-${p.rodzaj}`}>{p.klucze ? `Słabe kafelki (${p.klucze.length})` : RODZAJ[p.rodzaj]}</span>
-                  <span className="powtorki-nazwa">
-                    {p.nazwa}
-                    {p.gdzie && <span className="powtorki-gdzie"> · {p.gdzie}</span>}
-                  </span>
-                  <span className="powtorki-info">≈ {min(p.minuty)}</span>
-                </li>
+                <Wiersz key={p.id} p={p} />
               ))}
             </ul>
           </details>
@@ -187,6 +202,15 @@ export function Powtorki({ onStart, onOpenPath, onClose }: Props) {
   )
 }
 
+/** Czy ta rozpoczęta rzecz czeka teraz na Twój ruch (test gotowy albo zadania). */
+function gotowe(j: JednostkaNauki): boolean {
+  if (j.etap === 'powtorki') return !!j.douczanie && opisDouczania(j)?.etap === 'gotowe'
+  if (j.etap === 'zadania' || (j.etap === 'czat' && !j.przemapowanie)) return true
+  if (j.etap === 'czat') return przemapowanieOtwarte(j)
+  if (j.etap === 'przerwa') return testOtwarty(j)
+  return false
+}
+
 function WToku({
   j,
   onStart,
@@ -196,62 +220,64 @@ function WToku({
   onStart: (cel: CelSesji) => void
   onOpenPath: (pathId: string) => void
 }) {
-  const ile = minutyPrzerwy(j)
-  const zostalo = Math.max(0, Math.ceil(wez('przerwa') - ile))
+  const zostalo = Math.max(0, Math.ceil(wez('przerwa') - minutyPrzerwy(j)))
+  const d = opisDouczania(j)
+  let rodzaj = 'Powtórka zero'
+  let stan = ''
+  let przycisk: { tekst: string; cel: CelSesji } | null = null
+  let poczekaj = ''
+
+  if (j.etap === 'powtorki' && d) {
+    rodzaj = 'Douczanie'
+    stan = `${d.skladniki} — ${d.etap === 'mapowanie' ? 'krok 1 z 3: mapowanie' : d.etap === 'przerwa' ? 'krok 2 z 3: przerwa' : 'krok 3 z 3: test gotowy'}`
+    if (d.etap === 'gotowe') przycisk = { tekst: 'Test nowych', cel: { jednostkaId: j.id, douczanie: true } }
+    else if (d.etap === 'przerwa') poczekaj = `Test za ${d.zostalo} min`
+  } else if (j.etap === 'zadania') {
+    stan = j.doPoprawy?.length
+      ? `test końcowy — do poprawy (${j.doPoprawy.length})`
+      : j.zadania?.length
+        ? `zadania (${j.zadania.length}) — potem test końcowy`
+        : 'zadania (opcjonalne) — potem test końcowy'
+    przycisk = { tekst: 'Zadania', cel: { jednostkaId: j.id, zadania: true } }
+  } else if (j.etap === 'czat' && j.przemapowanie) {
+    rodzaj = 'Przemapowanie'
+    const r = j.przemapowanie
+    if (r.etap === 'mapowanie') stan = `limit dogrywek — przemapuj kafelki z NIE (${r.wezly.length + r.zadania.length})`
+    else if (przemapowanieOtwarte(j)) {
+      stan = 'krótki test gotowy'
+      przycisk = { tekst: 'Krótki test', cel: { jednostkaId: j.id, przemapowanie: true } }
+    } else {
+      stan = 'przerwa przed krótkim testem'
+      poczekaj = `Test za ${Math.max(0, Math.ceil(wez('przerwa') - minutyPrzemapowania(j)))} min`
+    }
+  } else if (j.etap === 'czat') {
+    stan = j.luki ? 'luki z czatu — poprawki i dogrywka' : 'czeka na test czatem'
+    przycisk = { tekst: j.luki ? 'Dogrywka' : 'Test czatem', cel: { jednostkaId: j.id, czat: true } }
+  } else if (j.etap === 'mapowanie') {
+    stan = j.doPoprawy?.length ? `poprawki mapowania (${j.doPoprawy.length})` : 'mapowanie'
+  } else if (testOtwarty(j)) {
+    stan = 'po przerwie — test gotowy'
+    przycisk = { tekst: 'Zacznij test', cel: { jednostkaId: j.id } }
+  } else {
+    stan = 'przerwa przed testem'
+    poczekaj = `Test za ${zostalo} min`
+  }
+
   return (
-    <li className="powtorki-pozycja">
-      <span className="powtorki-rodzaj rodzaj-sektor">Sektor</span>
-      <span className="powtorki-nazwa">{j.nazwa}</span>
-      <span className="powtorki-info">
-        {j.etap === 'powtorki' && j.douczanie
-          ? j.douczanie.etap === 'mapowanie'
-            ? `douczanie nowych (${j.douczanie.wezly.length + j.douczanie.zadania.length}) — mapowanie`
-            : douczanieOtwarte(j)
-              ? 'douczanie — test nowych gotowy'
-              : `douczanie — przerwa, test za ${Math.max(0, Math.ceil(wez('przerwa') - minutyDouczania(j)))} min`
-          : j.etap === 'zadania'
-          ? j.doPoprawy?.length
-            ? `test końcowy — do poprawy (${j.doPoprawy.length})`
-            : j.zadania?.length
-              ? `zadania (${j.zadania.length}) — potem test końcowy`
-              : 'zadania (opcjonalne) — potem test końcowy'
-          : j.etap === 'czat'
-          ? j.przemapowanie
-            ? j.przemapowanie.etap === 'mapowanie'
-              ? 'limit dogrywek — przemapuj kafelki z NIE (' + (j.przemapowanie.wezly.length + j.przemapowanie.zadania.length) + ')'
-              : przemapowanieOtwarte(j)
-                ? 'krótki test gotowy'
-                : 'przerwa, krótki test za ' + Math.max(0, Math.ceil(wez('przerwa') - minutyPrzemapowania(j))) + ' min'
-            : j.luki
-              ? 'luki z czatu — poprawki i dogrywka'
-              : 'czeka na test czatem'
-          : j.etap === 'mapowanie'
-          ? j.doPoprawy?.length
-            ? `poprawki mapowania (${j.doPoprawy.length})`
-            : 'mapowanie'
-          : testOtwarty(j)
-            ? 'po przerwie — test gotowy'
-            : `przerwa · test za ${zostalo} min`}
+    <li className="powtorki-pozycja powtorki-wtoku" data-etap={j.etap} data-gotowe={przycisk ? '1' : '0'}>
+      <span className="powtorki-rodzaj rodzaj-sektor">{rodzaj}</span>
+      <span className="powtorki-nazwa">
+        {j.nazwa}
+        {d && j.termin && <span className="powtorki-gdzie"> · powtórka sektora: {kiedy(dniDo(j.termin))}</span>}
       </span>
-      {j.etap === 'czat' && !j.przemapowanie ? (
-        <button className="btn btn-primary" onClick={() => onStart({ jednostkaId: j.id, czat: true })}>
-          {j.luki ? 'Dogrywka' : 'Test czatem'}
+      <span className="powtorki-info">{stan}</span>
+      {przycisk ? (
+        <button className="btn btn-primary" onClick={() => onStart(przycisk!.cel)}>
+          {przycisk.tekst}
         </button>
-      ) : j.etap === 'czat' && przemapowanieOtwarte(j) ? (
-        <button className="btn btn-primary" onClick={() => onStart({ jednostkaId: j.id, przemapowanie: true })}>
-          Krótki test
-        </button>
-      ) : j.etap === 'powtorki' && j.douczanie && douczanieOtwarte(j) ? (
-        <button className="btn btn-primary" onClick={() => onStart({ jednostkaId: j.id, douczanie: true })}>
-          Test nowych
-        </button>
-      ) : j.etap === 'zadania' ? (
-        <button className="btn btn-primary" onClick={() => onStart({ jednostkaId: j.id, zadania: true })}>
-          Zadania
-        </button>
-      ) : j.etap === 'przerwa' && testOtwarty(j) ? (
-        <button className="btn btn-primary" onClick={() => onStart({ jednostkaId: j.id })}>
-          Zacznij test
+      ) : poczekaj ? (
+        <button className="btn" disabled>
+          {poczekaj}
         </button>
       ) : (
         j.pathId && (

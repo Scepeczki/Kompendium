@@ -1059,6 +1059,24 @@ export function minutyDouczania(j: JednostkaNauki, kiedy = teraz()): number {
 export const douczanieOtwarte = (j: JednostkaNauki, kiedy = teraz()) =>
   j.douczanie?.etap === 'przerwa' && minutyDouczania(j, kiedy) >= wez('przerwa')
 
+/** Co jest w trwającym douczaniu i na jakim jest etapie — jeden opis dla
+ *  karty sektora i listy Powtórek. */
+export function opisDouczania(j: JednostkaNauki, kiedy = teraz()) {
+  const d = j.douczanie
+  if (!d) return undefined
+  const zmienionych = d.zmienione?.length ?? 0
+  const nowych = Math.max(0, d.wezly.length - zmienionych) + d.zadania.length
+  const lacznie = nowych + zmienionych
+  const czesci = [
+    nowych ? `${nowych} ${nowych === 1 ? 'nowy' : 'nowe'}` : '',
+    zmienionych ? `${zmienionych} ${zmienionych === 1 ? 'zmieniony' : 'zmienione'}` : '',
+  ].filter(Boolean)
+  const zostalo = Math.max(0, Math.ceil(wez('przerwa') - minutyDouczania(j, kiedy)))
+  const etap: 'mapowanie' | 'przerwa' | 'gotowe' =
+    d.etap === 'mapowanie' ? 'mapowanie' : douczanieOtwarte(j, kiedy) ? 'gotowe' : 'przerwa'
+  return { lacznie, skladniki: czesci.join(' i '), etap, zostalo }
+}
+
 /** Bez zadań tym razem — powtórka zero kończy się bez testu końcowego. */
 export async function pominZadania(id: string) {
   await zmienJednostke(id, { etap: 'powtorki', doPoprawy: undefined })
