@@ -103,6 +103,31 @@ await page.waitForSelector('.karta-sektora')
 await page.waitForTimeout(300)
 check('po douczaniu nie ma już listy zmienionych', (await page.locator('.karta-sektora-zmienione').count()) === 0)
 
+// --- trwa douczanie nowych: zmienione nie znikają, można je dołączyć ---
+await page.evaluate(async () => {
+  const req = indexedDB.open('kompendium')
+  await new Promise((r) => (req.onsuccess = r))
+  const db = req.result
+  const T = db.transaction(['versions', 'nauka'], 'readwrite')
+  const now = new Date().toISOString()
+  const g = T.objectStore('versions').get('vc3')
+  g.onsuccess = () => T.objectStore('versions').put({ ...g.result, updatedAt: now })
+  const n = T.objectStore('nauka').get('s1')
+  n.onsuccess = () => T.objectStore('nauka').put({ ...n.result, douczanie: { wezly: ['nc2'], zadania: [], etap: 'przerwa', od: now } })
+  await new Promise((r) => (T.oncomplete = r))
+})
+await page.reload()
+await page.waitForSelector('text=Kompendium')
+await page.click('.path-item:has-text("Topologia")')
+await page.click('.view-switch button:has-text("Nauka")')
+await page.waitForSelector('.karta-sektora-zmienione button:has-text("Dołącz do douczania")', { timeout: 8000 }).catch(() => {})
+check('w trakcie douczania zmienione są widoczne z „Dołącz do douczania"', (await page.locator('.karta-sektora-zmienione button:has-text("Dołącz do douczania (1)")').count()) === 1)
+await page.click('.karta-sektora-zmienione button:has-text("Dołącz do douczania")')
+await page.waitForSelector('.tm')
+d = await baza()
+const dz = d.nauka.find((j) => j.id === 's1').douczanie
+check('douczanie ma stare i dołączone, wraca mapowanie', dz.etap === 'mapowanie' && dz.wezly.includes('nc2') && dz.wezly.includes('nc3') && dz.zmienione.includes('nc3'), JSON.stringify(dz))
+
 console.log('')
 console.log(`BŁĘDY KONSOLI: ${errors.length === 0 ? 'brak' : errors.length}`)
 for (const e of errors.slice(0, 5)) console.log(`   ${e.slice(0, 200)}`)

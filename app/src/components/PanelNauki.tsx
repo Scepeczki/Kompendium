@@ -357,7 +357,10 @@ export function PanelNauki({
                 zmienione={zmienioneW(s.j, s.wezly)}
                 onDouczZmienione={async () => {
                   const ids = zmienioneW(s.j, s.wezly).map((z) => z.id)
-                  await zacznijDouczanie(s.j.id, { wezly: ids, zadania: [], zmienione: ids })
+                  // trwa douczanie nowych: zmienione dołączają do niego (wraca mapowanie)
+                  const d = s.j.douczanie
+                  const sum = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
+                  await zacznijDouczanie(s.j.id, { wezly: sum(d?.wezly, ids), zadania: d?.zadania ?? [], zmienione: sum(d?.zmienione, ids) })
                   onWybierz(s.j.id)
                   setMapowany(s.j.id)
                 }}
@@ -702,7 +705,7 @@ function KartaSektora({
           </button>
         </div>
       )}
-      {zmienione.length > 0 && j.etap === 'powtorki' && !j.douczanie && (
+      {zmienione.length > 0 && j.etap === 'powtorki' && (
         <div className="karta-sektora-zmienione">
           <span>Zmieniona treść:</span>
           <ul>
@@ -717,7 +720,7 @@ function KartaSektora({
           </ul>
           <div className="karta-sektora-zmienione-przyciski">
             <button className="btn btn-primary btn-maly" onClick={onDouczZmienione}>
-              Doucz zmienione ({zmienione.length})
+              {j.douczanie ? `Dołącz do douczania (${zmienione.length})` : `Doucz zmienione (${zmienione.length})`}
             </button>
             <button className="btn btn-link" onClick={onOdNowa}>
               Cały sektor od nowa
