@@ -40,7 +40,7 @@ export function pozycjeSpisu(
       return {
         domId: n.id,
         nodeId: n.id,
-        text: pierwsza ? pierwsza.slice(0, 60) : 'Notatka',
+        text: pierwsza ? pierwsza.slice(0, 60) : n.kind === 'comment' ? 'Komentarz' : 'Notatka',
         level: 'kafelek' as const,
         pusta: n.kind === 'comment',
       }

@@ -336,7 +336,114 @@ export function initUiSettings(): void {
   document.documentElement.style.setProperty('--tekst-kafelka', `${getTekstKafelka()}px`)
   document.documentElement.style.setProperty('--zdjecie-szerokosc', `${getZdjecieSzerokosc()}%`)
   setContentFontVar(getContentFont())
+  initWygladLinii()
   setBgPatternAttr(getBgPattern())
   // barwy typów przeniosły się do bazy (tabela blockTypes) — nie ma tu już
   // czego nakładać; dawne wpisy ui.color.* przepisała migracja do v7
+}
+
+// ---------------------------------------------------------------------------
+// Linia: odstępy między elementami i wygląd rozdziałów.
+// Odstęp siedzi W ŚRODKU segmentu (jako jego margines wewnętrzny), bo Linia
+// mierzy segmenty i nic nie może stać między nimi — dzięki temu punkt stały
+// i zapamiętane miejsce działają przy każdym odstępie.
+// ---------------------------------------------------------------------------
+
+export const ODSTEP_MIN = 0
+export const ODSTEP_MAX = 120
+
+export type RodzajOdstepu = 'kafelki' | 'notatki' | 'przedRozdzialem' | 'poRozdziale'
+
+export const ODSTEPY: { klucz: RodzajOdstepu; nazwa: string; opis: string; domyslny: number; zmienna: string }[] = [
+  { klucz: 'kafelki', nazwa: 'Między kafelkami', opis: 'Kafelki i grupy.', domyslny: 18, zmienna: '--odstep-kafelkow' },
+  { klucz: 'notatki', nazwa: 'Wokół notatek', opis: 'Notatka z sąsiadem: połowa jej odstępu i połowa sąsiada.', domyslny: 18, zmienna: '--odstep-notatek' },
+  { klucz: 'przedRozdzialem', nazwa: 'Przed rozdziałem', opis: 'Podrozdziały i sekcje mają odpowiednio mniej.', domyslny: 32, zmienna: '--odstep-przed-rozdzialem' },
+  { klucz: 'poRozdziale', nazwa: 'Po rozdziale', opis: 'Od nazwy rozdziału do pierwszego elementu pod nią.', domyslny: 16, zmienna: '--odstep-po-rozdziale' },
+]
+
+export function getOdstep(k: RodzajOdstepu): number {
+  const d = ODSTEPY.find((o) => o.klucz === k)!
+  return readNum(`ui.odstep.${k}`, (v) => v >= ODSTEP_MIN && v <= ODSTEP_MAX, d.domyslny)
+}
+
+export function setOdstep(k: RodzajOdstepu, v: number): void {
+  const d = ODSTEPY.find((o) => o.klucz === k)!
+  const val = clamp(Math.round(v), ODSTEP_MIN, ODSTEP_MAX)
+  document.documentElement.style.setProperty(d.zmienna, `${val}px`)
+  localStorage.setItem(`ui.odstep.${k}`, String(val))
+  notify()
+}
+
+/** Odstęp nad / pod elementem, jaki daje mu Ustawienie dla jego rodzaju —
+ *  od tej liczby zaczyna się pole w menu elementu. */
+export function domyslnyOdstep(
+  n: { kind: string; level?: number },
+  pole: 'odstepNad' | 'odstepPod',
+): number {
+  if (n.kind === 'heading') {
+    if (pole === 'odstepPod') return getOdstep('poRozdziale')
+    const przed = getOdstep('przedRozdzialem')
+    return Math.round(n.level === 1 ? przed : n.level === 2 ? przed * 0.7 : przed * 0.5)
+  }
+  return Math.round(getOdstep(n.kind === 'text' ? 'notatki' : 'kafelki') / 2)
+}
+
+/** Jak wygląda nazwa rozdziału — wzorem tego, jak książki otwierają rozdział. */
+export const STYLE_ROZDZIALU = [
+  { value: 'zwykly', label: 'Sam tytuł' },
+  { value: 'podkreslenie', label: 'Podkreślenie' },
+  { value: 'kreska-nad', label: 'Kreska nad' },
+  { value: 'kreski', label: 'Między kreskami' },
+  { value: 'ozdobnik', label: 'Ozdobnik ⁂' },
+  { value: 'pasek', label: 'Pasek z boku' },
+  { value: 'kapitaliki', label: 'Kapitaliki' },
+] as const
+export type StylRozdzialu = (typeof STYLE_ROZDZIALU)[number]['value']
+
+const STYL_DOMYSLNY: Record<1 | 2, StylRozdzialu> = { 1: 'zwykly', 2: 'zwykly' }
+
+export function getStylRozdzialu(poziom: 1 | 2): StylRozdzialu {
+  const v = localStorage.getItem(`ui.stylRozdzialu.${poziom}`)
+  return STYLE_ROZDZIALU.some((o) => o.value === v) ? (v as StylRozdzialu) : STYL_DOMYSLNY[poziom]
+}
+
+export function setStylRozdzialu(poziom: 1 | 2, v: StylRozdzialu): void {
+  document.documentElement.dataset[`rozdzial${poziom}`] = v
+  localStorage.setItem(`ui.stylRozdzialu.${poziom}`, v)
+  notify()
+}
+
+export const PRZESUNIECIE_MIN = -60
+export const PRZESUNIECIE_MAX = 60
+
+/** Wysunięcie rozdziału: ujemne w lewo (na margines), dodatnie w prawo. */
+export function getPrzesuniecieRozdzialu(): number {
+  return readNum('ui.przesuniecieRozdzialu', (v) => v >= PRZESUNIECIE_MIN && v <= PRZESUNIECIE_MAX, 0)
+}
+
+export function setPrzesuniecieRozdzialu(v: number): void {
+  const val = clamp(Math.round(v), PRZESUNIECIE_MIN, PRZESUNIECIE_MAX)
+  document.documentElement.style.setProperty('--rozdzial-przesuniecie', `${val}px`)
+  localStorage.setItem('ui.przesuniecieRozdzialu', String(val))
+  notify()
+}
+
+export function getNumeracjaRozdzialow(): boolean {
+  return localStorage.getItem('ui.numeracjaRozdzialow') === '1'
+}
+
+export function setNumeracjaRozdzialow(v: boolean): void {
+  document.documentElement.dataset.numeracja = v ? '1' : '0'
+  localStorage.setItem('ui.numeracjaRozdzialow', v ? '1' : '0')
+  notify()
+}
+
+/** Nakłada zapamiętany wygląd Linii — wołane przy starcie. */
+export function initWygladLinii(): void {
+  const r = document.documentElement
+  for (const o of ODSTEPY) r.style.setProperty(o.zmienna, `${getOdstep(o.klucz)}px`)
+  r.dataset.rozdzial1 = getStylRozdzialu(1)
+  r.dataset.rozdzial2 = getStylRozdzialu(2)
+  r.dataset.numeracja = getNumeracjaRozdzialow() ? '1' : '0'
+  r.style.setProperty('--rozdzial-przesuniecie', `${getPrzesuniecieRozdzialu()}px`)
 }

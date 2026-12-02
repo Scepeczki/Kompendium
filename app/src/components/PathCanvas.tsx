@@ -48,6 +48,9 @@ import {
   ROZDZIAL_ROZMIARY,
   TEKST_WLASNY_MAX,
   TEKST_WLASNY_MIN,
+  ODSTEP_MIN,
+  ODSTEP_MAX,
+  domyslnyOdstep,
   getTekstKafelka,
 } from '../uiSettings'
 import type { Editor } from '@tiptap/react'
@@ -171,11 +174,18 @@ const siblingsSorted = (source: string, edges: Edge[], nodes: Node[]) => {
 // Konwersje: nasz format <-> React Flow
 // ---------------------------------------------------------------------------
 
+/** Własne odstępy elementu — jadą w danych węzła, żeby przetrwały przekład. */
+const odstepyWezla = (n: PathNode) =>
+  n.kind === 'comment' ? {} : { odstepNad: n.odstepNad, odstepPod: n.odstepPod }
+
 const toRfNode = (n: PathNode): Node => ({
   id: n.id,
   type: n.kind,
   position: { x: n.x, y: n.y },
-  data:
+  data: { ...daneWezla(n), ...odstepyWezla(n) },
+})
+
+const daneWezla = (n: PathNode): Record<string, unknown> =>
     n.kind === 'block'
       ? {
           conceptId: n.conceptId,
@@ -203,8 +213,7 @@ const toRfNode = (n: PathNode): Node => ({
                 // pole ze starego modelu: nie używamy go, ale i nie kasujemy
                 paskiStron: n.paskiStron,
                 rozmiarTekstu: n.rozmiarTekstu,
-              },
-})
+              }
 
 const fromRfNode = (n: Node): PathNode => {
   const base = {
@@ -213,9 +222,15 @@ const fromRfNode = (n: Node): PathNode => {
     y: n.position.y,
     ...(n.data.rozmiarTekstu ? { rozmiarTekstu: n.data.rozmiarTekstu as number } : {}),
   }
+  // zero to też odstęp — sprawdzamy, czy to liczba, a nie czy prawdziwe
+  const odstepy = {
+    ...(typeof n.data.odstepNad === 'number' ? { odstepNad: n.data.odstepNad } : {}),
+    ...(typeof n.data.odstepPod === 'number' ? { odstepPod: n.data.odstepPod } : {}),
+  }
   if (n.type === 'block') {
     return {
       ...base,
+      ...odstepy,
       kind: 'block',
       conceptId: n.data.conceptId as string,
       versionId: (n.data.versionId as string | null) ?? null,
@@ -225,7 +240,7 @@ const fromRfNode = (n: Node): PathNode => {
     }
   }
   if (n.type === 'text') {
-    return { ...base, kind: 'text', text: (n.data.text as string) ?? '' }
+    return { ...base, ...odstepy, kind: 'text', text: (n.data.text as string) ?? '' }
   }
   if (n.type === 'comment') {
     return {
@@ -238,6 +253,7 @@ const fromRfNode = (n: Node): PathNode => {
   if (n.type === 'heading') {
     return {
       ...base,
+      ...odstepy,
       kind: 'heading',
       text: (n.data.text as string) ?? '',
       level: (n.data.level as PoziomRozdzialu) ?? 1,
@@ -246,6 +262,7 @@ const fromRfNode = (n: Node): PathNode => {
   }
   return {
     ...base,
+    ...odstepy,
     kind: 'fusion',
     name: (n.data.name as string) ?? '',
     type: (n.data.type as BlockType | undefined) ?? undefined,
@@ -691,6 +708,8 @@ interface LinearViewProps {
   onPoziomRozdzialu?: (nodeId: string, level: PoziomRozdzialu) => void
   onRozmiarRozdzialu?: (nodeId: string, rozmiar: number | undefined) => void
   onRozmiarTekstu?: (nodeId: string, rozmiar: number | undefined) => void
+  /** Własny odstęp nad / pod elementem (undefined = jak w Ustawieniach). */
+  onOdstep?: (nodeId: string, pole: 'odstepNad' | 'odstepPod', px: number | undefined) => void
   onRenameFusion?: (nodeId: string, name: string) => void
   /** Zapis treści złożonego kafelka; brak numeru strony = strona główna. */
   onEditFusion?: (nodeId: string, md: string, stronaId: string | null) => void
@@ -856,10 +875,14 @@ const RamkaSegmentu = memo(
         data-idx={i}
         data-pelny={pelny ? '1' : '0'}
         data-sektor={pasmo?.id}
+        data-rodzaj={n.kind}
+        data-poziom={n.kind === 'heading' ? Math.min(n.level, 3) : undefined}
         style={{
           ...(pelny
             ? stylTekstu(n.kind === 'heading' ? undefined : n.rozmiarTekstu)
             : { height: wysokosc, boxSizing: 'border-box' }),
+          ...(n.kind !== 'comment' && n.odstepNad !== undefined ? ({ '--odstep-nad-wl': `${n.odstepNad}px` } as React.CSSProperties) : {}),
+          ...(n.kind !== 'comment' && n.odstepPod !== undefined ? ({ '--odstep-pod-wl': `${n.odstepPod}px` } as React.CSSProperties) : {}),
           ...(pasmo?.nauka ? ({ '--sektor': pasmo.kolor } as React.CSSProperties) : {}),
         }}
         className={`linear-seg ${n.kind === 'comment' ? 'linear-seg-sidenote' : ''} ${
@@ -1172,6 +1195,7 @@ function LinearView({
   onPoziomRozdzialu,
   onRozmiarRozdzialu,
   onRozmiarTekstu,
+  onOdstep,
   onRenameFusion,
   onEditFusion,
 }: LinearViewProps) {
@@ -1288,6 +1312,34 @@ function LinearView({
    *  rysuje go i ustawia przed pierwszym narysowaniem ekranu. Bez gonienia. */
   const kluczMiejsca = `ui.miejsceWSciezce.${pathId}`
   const widokRef = useRef<HTMLDivElement | null>(null)
+  /** Czy obok kolumny jest naprawdę miejsce na komentarze boczne — po lewej
+   *  i po prawej osobno. Liczy się to, co zostaje po spisie treści i przy
+   *  ustawionej szerokości strony; stały próg szerokości okna wypychał
+   *  komentarz poza widok, gdzie nie dało się go ani kliknąć, ani usunąć. */
+  const [marginesy, setMarginesy] = useState({ l: false, p: false })
+  useEffect(() => {
+    const widok = widokRef.current
+    if (!widok || typeof ResizeObserver === 'undefined') return
+    const ZAPAS = 214
+    const licz = () => {
+      const main = widok.querySelector<HTMLElement>('.linear-main')
+      const kol = widok.querySelector<HTMLElement>('.linear-column')
+      if (!main || !kol) return
+      const m = main.getBoundingClientRect()
+      const k = kol.getBoundingClientRect()
+      const l = k.left - m.left >= ZAPAS
+      const p = m.right - k.right >= ZAPAS
+      setMarginesy((x) => (x.l === l && x.p === p ? x : { l, p }))
+    }
+    const ro = new ResizeObserver(licz)
+    ro.observe(widok)
+    const main = widok.querySelector('.linear-main')
+    if (main) ro.observe(main)
+    const kol = widok.querySelector('.linear-column')
+    if (kol) ro.observe(kol)
+    licz()
+    return () => ro.disconnect()
+  }, [])
   const punktStalyRef = useRef<{ seg: string; dy: number } | null>(null)
   const dotknietyRef = useRef<string | null>(null)
   const przywroconoRef = useRef(false)
@@ -2376,6 +2428,7 @@ function LinearView({
           className={`script-heading-node level-${n.level}`}
           style={stylRozdzialu(n.rozmiar)}
         >
+          <span className="rozdzial-numer" aria-hidden />
           {onEditHeading ? (
             <input
               className="inline-title"
@@ -2520,7 +2573,7 @@ function LinearView({
 
   return (
     <div
-      className={`linear-view ${wybieranySektor ? 'wybieranie-sektora' : ''}`}
+      className={`linear-view ${wybieranySektor ? 'wybieranie-sektora' : ''} ${marginesy.l ? 'margines-lewy' : ''} ${marginesy.p ? 'margines-prawy' : ''}`}
       ref={widokRef}
       /* Kliknięcie obok kolumny gasi zaznaczenie — tak samo jak wszędzie
          indziej. Bez tego zaznaczenie zostawało do następnego Ctrl+kliku
@@ -3017,6 +3070,36 @@ function LinearView({
                       onClick={() => onRozmiarTekstu(sasiad.id, undefined)}
                     >
                       Wróć do wielkości z Ustawień
+                    </button>
+                  )}
+                  <div className="tree-menu-sep" />
+                </>
+              )}
+              {sasiad && sasiad.kind !== 'comment' && onOdstep && (
+                <>
+                  <div className="tree-menu-where">Odstępy tego elementu</div>
+                  {(['odstepNad', 'odstepPod'] as const).map((pole) => (
+                    <label key={pole} className="menu-wielkosc">
+                      <span>{pole === 'odstepNad' ? 'nad' : 'pod'}</span>
+                      <PoleLiczby
+                        wartosc={sasiad[pole] ?? domyslnyOdstep(sasiad, pole)}
+                        min={ODSTEP_MIN}
+                        max={ODSTEP_MAX}
+                        tytul={`Odstęp ${pole === 'odstepNad' ? 'nad' : 'pod'} tym elementem, od ${ODSTEP_MIN} do ${ODSTEP_MAX} px`}
+                        onZmien={(v) => onOdstep(sasiad.id, pole, v)}
+                      />
+                      <span>px</span>
+                    </label>
+                  ))}
+                  {(sasiad.odstepNad !== undefined || sasiad.odstepPod !== undefined) && (
+                    <button
+                      className="tree-menu-item"
+                      onClick={() => {
+                        onOdstep(sasiad.id, 'odstepNad', undefined)
+                        onOdstep(sasiad.id, 'odstepPod', undefined)
+                      }}
+                    >
+                      Wróć do odstępów z Ustawień
                     </button>
                   )}
                   <div className="tree-menu-sep" />
@@ -4952,6 +5035,7 @@ function CanvasInner({
           onPoziomRozdzialu={(id, level) => api.updateData(id, { level })}
           onRozmiarRozdzialu={(id, rozmiar) => api.updateData(id, { rozmiar })}
           onRozmiarTekstu={(id, rozmiarTekstu) => api.updateData(id, { rozmiarTekstu })}
+          onOdstep={(id, pole, px) => api.updateData(id, { [pole]: px })}
           onRenameFusion={(id, name) => api.updateData(id, { name })}
           onEditFusion={(id, md, stronaId) => zapiszTrescBloku(id, md, stronaId)}
           onUnfuse={(id) => api.unfuse(id)}

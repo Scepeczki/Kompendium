@@ -63,6 +63,7 @@ import {
 } from '../uiSettings'
 import { PoleLiczby } from './PoleLiczby'
 import { UstawieniaNauki } from './UstawieniaNauki'
+import { UstawieniaLinii } from './UstawieniaLinii'
 import { UstawieniaProgramu } from './UstawieniaProgramu'
 import { ProbaNauki } from './ProbaNauki'
 import { TypeEditor } from './TypeEditor'
@@ -72,10 +73,11 @@ interface Props {
   onClose: () => void
 }
 
-type Section = 'wyglad' | 'tekst' | 'typy' | 'nauka' | 'proba' | 'dane' | 'program'
+type Section = 'wyglad' | 'linia' | 'tekst' | 'typy' | 'nauka' | 'proba' | 'dane' | 'program'
 
 const SECTIONS: { id: Section; label: string; hint: string }[] = [
   { id: 'wyglad', label: 'Wygląd', hint: 'Motyw, wielkość list, szerokość strony' },
+  { id: 'linia', label: 'Linia', hint: 'Odstępy, wygląd rozdziałów, numeracja' },
   { id: 'tekst', label: 'Tekst', hint: 'Odstępy, wzory, linijka' },
   { id: 'typy', label: 'Typy kafelków', hint: 'Nazwy, skróty, barwy, własne typy' },
   { id: 'nauka', label: 'Nauka', hint: 'Cel zapamiętania, przerwa, pytania' },
@@ -341,6 +343,7 @@ export function SettingsPage({ onClose }: Props) {
 
         <div className="settings-content">
           {section === 'nauka' && <UstawieniaNauki />}
+          {section === 'linia' && <UstawieniaLinii />}
           {section === 'program' && <UstawieniaProgramu />}
           {section === 'proba' && <ProbaNauki />}
           {section === 'wyglad' && (

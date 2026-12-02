@@ -285,6 +285,10 @@ export const kluczWlasnej = (versionId: string, subpageId?: string | null) =>
 export interface PathNodeBlock {
   id: string
   kind: 'block'
+  /** Własny odstęp nad / pod tym elementem w Linii (px). Bez tego
+   *  obowiązuje ten z Ustawień dla jego rodzaju. */
+  odstepNad?: number
+  odstepPod?: number
   conceptId: string
   /** Konkretna wersja użyta w tej ścieżce; null = zawsze bieżąca. */
   versionId: string | null
@@ -304,6 +308,10 @@ export interface PathNodeBlock {
 export interface PathNodeText {
   id: string
   kind: 'text'
+  /** Własny odstęp nad / pod tym elementem w Linii (px). Bez tego
+   *  obowiązuje ten z Ustawień dla jego rodzaju. */
+  odstepNad?: number
+  odstepPod?: number
   text: string
   /** Własna wielkość tekstu w px. Bez tego obowiązuje ta z Ustawień. */
   rozmiarTekstu?: number
@@ -380,6 +388,10 @@ export interface StronaBloku {
 export interface PathNodeFusion {
   id: string
   kind: 'fusion'
+  /** Własny odstęp nad / pod tym elementem w Linii (px). Bez tego
+   *  obowiązuje ten z Ustawień dla jego rodzaju. */
+  odstepNad?: number
+  odstepPod?: number
   /** Może być puste — nazwę klika się i nadaje na miejscu. */
   name: string
   /** Czym jest złożona całość (np. jedno twierdzenie z dwóch twierdzeń).
@@ -422,6 +434,10 @@ export const nazwaPoziomu = (p: PoziomRozdzialu) => NAZWY_POZIOMOW[p - 1] ?? `Po
 export interface PathNodeHeading {
   id: string
   kind: 'heading'
+  /** Własny odstęp nad / pod tym elementem w Linii (px). Bez tego
+   *  obowiązuje ten z Ustawień dla jego rodzaju. */
+  odstepNad?: number
+  odstepPod?: number
   text: string
   /** 1 = rozdział, 2 = podrozdział, 3 = sekcja, 4 = podsekcja, 5–6 = głębiej. */
   level: PoziomRozdzialu

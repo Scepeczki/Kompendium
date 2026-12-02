@@ -3274,17 +3274,9 @@ button.version-pill.new {
   }
 }
 
-/* wąski panel: komentarze boczne wchodzą do kolumny zamiast na margines */
-@container (max-width: 1140px) {
-  .linear-sidenote,
-  .linear-sidenote.side-left,
-  .linear-sidenote.side-right {
-    float: none;
-    clear: none;
-    width: auto;
-    margin: 8px 0;
-  }
-}
+/* komentarze boczne: na margines tylko wtedy, gdy Linia zmierzyła, że jest
+   na nie miejsce (klasy margines-lewy / margines-prawy) — inaczej stoją
+   w kolumnie, gdzie zawsze da się je kliknąć i usunąć */
 
 .linear-seg {
   position: relative;
@@ -3363,7 +3355,8 @@ button.version-pill.new {
 }
 
 .linear-sidenote {
-  width: 205px;
+  width: auto;
+  margin: 8px 0;
   padding: 7px 10px 9px;
   background: #edf3fa;
   border: 1px solid #c9d9ec;
@@ -3373,16 +3366,18 @@ button.version-pill.new {
   cursor: grab;
 }
 
-.linear-sidenote.side-right {
+.linear-view.margines-prawy .linear-sidenote.side-right {
   float: right;
   clear: right;
-  margin-right: -228px;
+  width: 205px;
+  margin: 0 -228px 0 0;
 }
 
-.linear-sidenote.side-left {
+.linear-view.margines-lewy .linear-sidenote.side-left {
   float: left;
   clear: left;
-  margin-left: -228px;
+  width: 205px;
+  margin: 0 0 0 -228px;
 }
 
 .sidenote-head {
@@ -13660,3 +13655,176 @@ html.okno-powiadomienia #root {
 /* Powtórki: rozpoczęte, gotowe wyróżnione */
 .powtorki-wtoku[data-gotowe="1"] { border-color: color-mix(in srgb, #3d9970 55%, var(--line)); }
 .powtorki-wtoku .powtorki-info { flex: 1; justify-content: flex-end; text-align: right; }
+
+/* ---------------------------------------------------------------------------
+   Linia: odstępy (Ustawienia → Wygląd → Linia) i wygląd rozdziałów.
+   Odstęp to margines wewnętrzny segmentu — Linia mierzy segmenty, więc
+   nic nie może stać MIĘDZY nimi. Każdy segment daje połowę swojego odstępu
+   u góry i połowę u dołu; własny odstęp elementu (menu pod prawym
+   przyciskiem) zastępuje swoją połówkę.
+   --------------------------------------------------------------------------- */
+.linear-seg[data-rodzaj] {
+  --odstep-pol: calc(var(--odstep-kafelkow, 18px) / 2);
+  padding: var(--odstep-nad-wl, var(--odstep-pol)) 0 var(--odstep-pod-wl, var(--odstep-pol));
+}
+.linear-seg[data-rodzaj='text'] {
+  --odstep-pol: calc(var(--odstep-notatek, 18px) / 2);
+}
+.linear-seg[data-rodzaj='comment'] {
+  padding: 0;
+}
+.linear-seg[data-rodzaj='heading'] {
+  padding-top: var(--odstep-nad-wl, var(--odstep-przed-rozdzialem, 32px));
+  padding-bottom: var(--odstep-pod-wl, var(--odstep-po-rozdziale, 16px));
+}
+.linear-seg[data-rodzaj='heading'][data-poziom='2'] {
+  padding-top: var(--odstep-nad-wl, calc(var(--odstep-przed-rozdzialem, 32px) * 0.7));
+}
+.linear-seg[data-rodzaj='heading'][data-poziom='3'] {
+  padding-top: var(--odstep-nad-wl, calc(var(--odstep-przed-rozdzialem, 32px) * 0.5));
+}
+/* odstęp rozdziału robi segment — własne marginesy nazwy by się dodawały */
+.linear-seg .linear-content .script-heading-node,
+.linear-seg .linear-content .script-heading-node.level-2,
+.linear-seg .linear-content .script-heading-node.level-3,
+.linear-seg .linear-content .script-heading-node.level-4,
+.linear-seg .linear-content .script-heading-node.level-5,
+.linear-seg .linear-content .script-heading-node.level-6 {
+  margin: 0 0 0 calc(2px + var(--rozdzial-przesuniecie, 0px));
+  padding: 0;
+  border: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+}
+.linear-seg .linear-content .script-heading-node .inline-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* numeracja rozdziałów: 1, 1.1, 1.1.1 — rozdziały są zawsze narysowane,
+   więc liczniki liczą dobrze także w długiej ścieżce */
+.linear-column {
+  counter-reset: rozdz1 rozdz2 rozdz3;
+}
+.linear-seg[data-poziom='1'] { counter-increment: rozdz1; counter-reset: rozdz2 rozdz3; }
+.linear-seg[data-poziom='2'] { counter-increment: rozdz2; counter-reset: rozdz3; }
+.linear-seg[data-poziom='3'] { counter-increment: rozdz3; }
+.rozdzial-numer { display: none; }
+:root[data-numeracja='1'] .linear-seg .rozdzial-numer {
+  display: inline;
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-numeracja='1'] .linear-seg[data-poziom='1'] .rozdzial-numer::before { content: counter(rozdz1) '.'; }
+:root[data-numeracja='1'] .linear-seg[data-poziom='2'] .rozdzial-numer::before { content: counter(rozdz1) '.' counter(rozdz2); }
+:root[data-numeracja='1'] .linear-seg[data-poziom='3'] .rozdzial-numer::before { content: counter(rozdz1) '.' counter(rozdz2) '.' counter(rozdz3); }
+
+/* --- style nazwy rozdziału (poziom 1) i podrozdziałów (poziom 2 i niżej) --- */
+:root[data-rozdzial1='podkreslenie'] .linear-seg[data-poziom='1'] .script-heading-node,
+:root[data-rozdzial2='podkreslenie'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+  border-bottom: 2px solid var(--line-strong);
+  padding-bottom: 6px;
+}
+:root[data-rozdzial1='kreska-nad'] .linear-seg[data-poziom='1'] .script-heading-node,
+:root[data-rozdzial2='kreska-nad'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 12px;
+}
+/* między kreskami: ——— Tytuł ——— */
+:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1'] .script-heading-node::before,
+:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1'] .script-heading-node::after,
+:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node::before,
+:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node::after {
+  content: '';
+  flex: 1 1 24px;
+  align-self: center;
+  border-top: 1px solid var(--line-strong);
+}
+:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1'] .script-heading-node .inline-title,
+:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node .inline-title,
+:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1'] .script-heading-node .inline-title,
+:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node .inline-title {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  field-sizing: content;
+  min-width: 4em;
+  text-align: center;
+}
+/* ozdobnik nad wyśrodkowanym tytułem, jak przerwa między częściami książki */
+:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1'] .script-heading-node,
+:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1'] .script-heading-node::before,
+:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node::before {
+  content: '⁂';
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8em;
+  letter-spacing: 0.3em;
+  margin-bottom: 4px;
+}
+/* pasek z boku, w kolorze akcentu */
+:root[data-rozdzial1='pasek'] .linear-seg[data-poziom='1'] .script-heading-node,
+:root[data-rozdzial2='pasek'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+  border-left: 4px solid var(--accent);
+  padding-left: 10px;
+}
+/* kapitaliki z rozstrzelonymi literami */
+:root[data-rozdzial1='kapitaliki'] .linear-seg[data-poziom='1'] .script-heading-node,
+:root[data-rozdzial2='kapitaliki'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+:root[data-rozdzial1='kapitaliki'] .linear-seg[data-poziom='1'] .script-heading-node .inline-title,
+:root[data-rozdzial2='kapitaliki'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node .inline-title {
+  font-variant: inherit;
+  letter-spacing: inherit;
+}
+
+/* podgląd w Ustawieniach: te same klasy co w Linii */
+.podglad-linii {
+  counter-reset: rozdz1 rozdz2 rozdz3;
+  border: 1px solid var(--line);
+  border-radius: var(--r-mala, 8px);
+  background: var(--paper);
+  padding: 4px 20px 12px;
+  max-width: 560px;
+}
+.podglad-linii .podglad-kafelek {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 8px 12px;
+  font-size: var(--fs-3);
+}
+.podglad-linii .podglad-notatka {
+  font-size: var(--fs-3);
+  color: var(--ink-soft);
+  padding: 0 4px;
+}
+.podglad-linii .script-heading-node.level-1 { font-size: 20px; font-weight: 700; }
+.podglad-linii .script-heading-node.level-2 { font-size: 16px; font-weight: 700; }
+/* początek sektora w widoku Nauka: nad kafelkiem stoi etykieta sektora */
+.linear-seg[data-rodzaj].sektor-poczatek {
+  padding-top: max(32px, var(--odstep-nad-wl, var(--odstep-pol)));
+}
+.linear-seg[data-rodzaj='heading'].sektor-poczatek {
+  padding-top: max(32px, var(--odstep-nad-wl, var(--odstep-przed-rozdzialem, 32px)));
+}
+.ustawienia-odstepy {
+  display: grid;
+  gap: 6px;
+}
+.ustawienia-odstepy .menu-wielkosc {
+  justify-content: flex-start;
+}
+.ustawienia-odstep-nazwa {
+  min-width: 11em;
+}
