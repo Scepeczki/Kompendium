@@ -113,7 +113,18 @@ check('Ustawienia: kafelki 40 → po 20 px', p[0] === 20 && p[1] === 20, String(
 p = await pad('h1')
 check('Ustawienia: przed rozdziałem 60', p[0] === 60, String(p))
 p = await pad('t1')
-check('notatka ma swój odstęp (domyślny 18 → 9)', p[0] === 9, String(p))
+check('notatka ma swój odstęp (domyślny 54 → 27)', p[0] === 27, String(p))
+// zero naprawdę znaczy zero — notatka nie ma już własnego stałego marginesu
+await page.evaluate(() => { for (const k of ['kafelki', 'notatki']) localStorage.setItem('ui.odstep.' + k, '0') })
+await doLinii()
+const przerwa = await page.evaluate(() => {
+  const tekst = document.querySelector('.linear-seg[data-seg="t1"] .script-text').getBoundingClientRect()
+  const kafel = document.querySelector('.linear-seg[data-seg="b0"] .script-block').getBoundingClientRect()
+  return Math.round(kafel.top - tekst.bottom)
+})
+check('odstęp 0: notatka przylega do kafelka', przerwa >= 0 && przerwa <= 1, String(przerwa))
+await page.evaluate(() => { localStorage.setItem('ui.odstep.kafelki', '40'); localStorage.removeItem('ui.odstep.notatki') })
+await doLinii()
 
 // --- odstęp jednego elementu z menu ---
 await page.locator('.linear-seg[data-seg="b1"] .script-block').click({ button: 'right' })
@@ -135,6 +146,25 @@ check('własny odstęp zapisany w ścieżce', zapis.odstepNad === 50, JSON.strin
 await doLinii()
 p = await pad('b1')
 check('po ponownym wejściu odstęp zostaje', p[0] === 50, String(p))
+await page.keyboard.press('Escape')
+
+// --- styl jednego rozdziału z menu ---
+await page.locator('.linear-seg[data-seg="h2"] .script-heading-node').click({ button: 'right', position: { x: 5, y: 5 } })
+await page.waitForSelector('.tree-menu-where:has-text("Styl tego rozdziału")')
+await page.click('.menu-style-rozdzialu button:has-text("Pasek z boku")')
+await page.waitForTimeout(600)
+let lewa = await page.locator('.linear-seg[data-seg="h2"] .script-heading-node').evaluate((e) => getComputedStyle(e).borderLeftWidth)
+check('menu: styl tego rozdziału (pasek) widać', lewa === '4px', lewa)
+const h1lewa = await page.locator('.linear-seg[data-seg="h1"] .script-heading-node').evaluate((e) => getComputedStyle(e).borderLeftWidth)
+check('inne rozdziały bez zmian', h1lewa === '0px', h1lewa)
+await doLinii()
+lewa = await page.locator('.linear-seg[data-seg="h2"] .script-heading-node').evaluate((e) => getComputedStyle(e).borderLeftWidth)
+check('styl rozdziału zapisany w ścieżce', lewa === '4px', lewa)
+await page.locator('.linear-seg[data-seg="h2"] .script-heading-node').click({ button: 'right', position: { x: 5, y: 5 } })
+await page.click('.menu-style-rozdzialu button:has-text("Jak w Ustawieniach")')
+await page.waitForTimeout(600)
+lewa = await page.locator('.linear-seg[data-seg="h2"] .script-heading-node').evaluate((e) => getComputedStyle(e).borderLeftWidth)
+check('„Jak w Ustawieniach” zdejmuje własny styl', lewa === '0px', lewa)
 await page.keyboard.press('Escape')
 
 // --- style rozdziałów i numeracja (Ustawienia → Linia) ---

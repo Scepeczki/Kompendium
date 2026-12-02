@@ -443,6 +443,9 @@ export interface PathNodeHeading {
   level: PoziomRozdzialu
   /** Własna wielkość nazwy w px. Bez tego obowiązuje domyślna poziomu. */
   rozmiar?: number
+  /** Własny styl nazwy w Linii (np. 'kreski'). Bez tego obowiązuje ten
+   *  z Ustawień → Linia dla jego poziomu. */
+  styl?: string
   x: number
   y: number
 }

@@ -50,6 +50,7 @@ import {
   TEKST_WLASNY_MIN,
   ODSTEP_MIN,
   ODSTEP_MAX,
+  STYLE_ROZDZIALU,
   domyslnyOdstep,
   getTekstKafelka,
 } from '../uiSettings'
@@ -201,7 +202,7 @@ const daneWezla = (n: PathNode): Record<string, unknown> =>
         : n.kind === 'comment'
           ? { text: n.text, side: n.side, rozmiarTekstu: n.rozmiarTekstu }
           : n.kind === 'heading'
-            ? { text: n.text, level: n.level, rozmiar: n.rozmiar }
+            ? { text: n.text, level: n.level, rozmiar: n.rozmiar, styl: n.styl }
             : {
                 name: n.name,
                 // materiały: z czego złożono — zostają, żeby dało się wrócić
@@ -258,6 +259,7 @@ const fromRfNode = (n: Node): PathNode => {
       text: (n.data.text as string) ?? '',
       level: (n.data.level as PoziomRozdzialu) ?? 1,
       ...(n.data.rozmiar ? { rozmiar: n.data.rozmiar as number } : {}),
+      ...(typeof n.data.styl === 'string' ? { styl: n.data.styl } : {}),
     }
   }
   return {
@@ -710,6 +712,8 @@ interface LinearViewProps {
   onRozmiarTekstu?: (nodeId: string, rozmiar: number | undefined) => void
   /** Własny odstęp nad / pod elementem (undefined = jak w Ustawieniach). */
   onOdstep?: (nodeId: string, pole: 'odstepNad' | 'odstepPod', px: number | undefined) => void
+  /** Własny styl rozdziału (undefined = jak w Ustawieniach). */
+  onStylRozdzialu?: (nodeId: string, styl: string | undefined) => void
   onRenameFusion?: (nodeId: string, name: string) => void
   /** Zapis treści złożonego kafelka; brak numeru strony = strona główna. */
   onEditFusion?: (nodeId: string, md: string, stronaId: string | null) => void
@@ -877,6 +881,7 @@ const RamkaSegmentu = memo(
         data-sektor={pasmo?.id}
         data-rodzaj={n.kind}
         data-poziom={n.kind === 'heading' ? Math.min(n.level, 3) : undefined}
+        data-styl={n.kind === 'heading' ? n.styl : undefined}
         style={{
           ...(pelny
             ? stylTekstu(n.kind === 'heading' ? undefined : n.rozmiarTekstu)
@@ -1196,6 +1201,7 @@ function LinearView({
   onRozmiarRozdzialu,
   onRozmiarTekstu,
   onOdstep,
+  onStylRozdzialu,
   onRenameFusion,
   onEditFusion,
 }: LinearViewProps) {
@@ -2974,6 +2980,29 @@ function LinearView({
                     >
                       Wróć do wielkości domyślnej
                     </button>
+                  )}
+                  {onStylRozdzialu && (
+                    <>
+                      <div className="tree-menu-where">Styl tego rozdziału</div>
+                      <div className="menu-style-rozdzialu">
+                        <button
+                          className={sasiad.styl === undefined ? 'wybrany' : ''}
+                          title="Styl z Ustawień → Linia (wspólny dla wszystkich rozdziałów tego poziomu)"
+                          onClick={() => onStylRozdzialu(sasiad.id, undefined)}
+                        >
+                          Jak w Ustawieniach
+                        </button>
+                        {STYLE_ROZDZIALU.map((o) => (
+                          <button
+                            key={o.value}
+                            className={sasiad.styl === o.value ? 'wybrany' : ''}
+                            onClick={() => onStylRozdzialu(sasiad.id, o.value)}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
                   )}
                   <div className="tree-menu-sep" />
                 </>
@@ -5036,6 +5065,7 @@ function CanvasInner({
           onRozmiarRozdzialu={(id, rozmiar) => api.updateData(id, { rozmiar })}
           onRozmiarTekstu={(id, rozmiarTekstu) => api.updateData(id, { rozmiarTekstu })}
           onOdstep={(id, pole, px) => api.updateData(id, { [pole]: px })}
+          onStylRozdzialu={(id, styl) => api.updateData(id, { styl })}
           onRenameFusion={(id, name) => api.updateData(id, { name })}
           onEditFusion={(id, md, stronaId) => zapiszTrescBloku(id, md, stronaId)}
           onUnfuse={(id) => api.unfuse(id)}

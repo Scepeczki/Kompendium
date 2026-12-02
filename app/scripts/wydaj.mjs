@@ -4,6 +4,7 @@
 //   node scripts/wydaj.mjs 1.2.0      → konkretna wersja
 //   node scripts/wydaj.mjs --bez-wysylki  → tylko zbuduj instalator
 //   node scripts/wydaj.mjs --opis opis.md → własny opis wydania na GitHubie
+//   (bez --opis bierze docs/NASTEPNE-WYDANIE.md, gdzie dopisujemy każdą zmianę)
 //
 // Co robi:
 // 1. podbija numer wersji (src-tauri/tauri.conf.json i Cargo.toml),
@@ -16,7 +17,7 @@
 //
 // Na GitHub idzie tylko program. Notatki nigdy tą drogą nie chodzą.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -86,13 +87,19 @@ writeFileSync(
     2,
   ),
 )
-// opis wydania: plik podany jako --opis plik.md, inaczej krótka notka
-const plikOpisu = args[args.indexOf('--opis') + 1]
+// opis wydania: plik podany jako --opis plik.md, inaczej docs/NASTEPNE-WYDANIE.md
+// (tam na bieżąco dopisujemy każdą zmianę), a gdy nic w nim nie ma — krótka notka
+const NASTEPNE = resolve(APP, '..', 'docs', 'NASTEPNE-WYDANIE.md')
+const plikOpisu = args.includes('--opis')
+  ? resolve(args[args.indexOf('--opis') + 1])
+  : existsSync(NASTEPNE) && /^- /m.test(readFileSync(NASTEPNE, 'utf8'))
+    ? NASTEPNE
+    : undefined
 const opis = resolve(NSIS, 'opis-wydania.md')
 writeFileSync(
   opis,
-  args.includes('--opis') && plikOpisu
-    ? readFileSync(resolve(plikOpisu), 'utf8')
+  plikOpisu
+    ? readFileSync(plikOpisu, 'utf8').replace(/^## Kompendium .*$/m, `## Kompendium ${wersja}`)
     : 'Poprawki i ulepszenia. Program zaktualizuje się sam.\n',
 )
 execFileSync(
@@ -100,5 +107,12 @@ execFileSync(
   ['release', 'create', `v${wersja}`, resolve(NSIS, exe), latest, '-R', REPO, '--title', `Kompendium ${wersja}`, '--notes-file', opis, '--latest'],
   { stdio: 'inherit' },
 )
+// opis wydany: kopia do docs/wydania/, a NASTEPNE-WYDANIE.md zaczyna od nowa
+if (plikOpisu === NASTEPNE) {
+  const archiwum = resolve(APP, '..', 'docs', 'wydania')
+  mkdirSync(archiwum, { recursive: true })
+  writeFileSync(resolve(archiwum, `${wersja}.md`), readFileSync(opis, 'utf8'))
+  writeFileSync(NASTEPNE, '## Kompendium (następna wersja)\n\n### Nowości\n\n### Poprawki\n')
+}
 console.log(`\n✓ Wersja ${wersja} wydana: https://github.com/${REPO}/releases/latest`)
 console.log('Pamiętaj zapisać zmianę numeru wersji w repozytorium (git commit).')

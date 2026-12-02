@@ -356,7 +356,7 @@ export type RodzajOdstepu = 'kafelki' | 'notatki' | 'przedRozdzialem' | 'poRozdz
 
 export const ODSTEPY: { klucz: RodzajOdstepu; nazwa: string; opis: string; domyslny: number; zmienna: string }[] = [
   { klucz: 'kafelki', nazwa: 'Między kafelkami', opis: 'Kafelki i grupy.', domyslny: 18, zmienna: '--odstep-kafelkow' },
-  { klucz: 'notatki', nazwa: 'Wokół notatek', opis: 'Notatka z sąsiadem: połowa jej odstępu i połowa sąsiada.', domyslny: 18, zmienna: '--odstep-notatek' },
+  { klucz: 'notatki', nazwa: 'Wokół notatek', opis: 'Notatka z sąsiadem: połowa jej odstępu i połowa sąsiada.', domyslny: 54, zmienna: '--odstep-notatek' },
   { klucz: 'przedRozdzialem', nazwa: 'Przed rozdziałem', opis: 'Podrozdziały i sekcje mają odpowiednio mniej.', domyslny: 32, zmienna: '--odstep-przed-rozdzialem' },
   { klucz: 'poRozdziale', nazwa: 'Po rozdziale', opis: 'Od nazwy rozdziału do pierwszego elementu pod nią.', domyslny: 16, zmienna: '--odstep-po-rozdziale' },
 ]

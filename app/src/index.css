@@ -13668,7 +13668,7 @@ html.okno-powiadomienia #root {
   padding: var(--odstep-nad-wl, var(--odstep-pol)) 0 var(--odstep-pod-wl, var(--odstep-pol));
 }
 .linear-seg[data-rodzaj='text'] {
-  --odstep-pol: calc(var(--odstep-notatek, 18px) / 2);
+  --odstep-pol: calc(var(--odstep-notatek, 54px) / 2);
 }
 .linear-seg[data-rodzaj='comment'] {
   padding: 0;
@@ -13722,30 +13722,36 @@ html.okno-powiadomienia #root {
 :root[data-numeracja='1'] .linear-seg[data-poziom='3'] .rozdzial-numer::before { content: counter(rozdz1) '.' counter(rozdz2) '.' counter(rozdz3); }
 
 /* --- style nazwy rozdziału (poziom 1) i podrozdziałów (poziom 2 i niżej) --- */
-:root[data-rozdzial1='podkreslenie'] .linear-seg[data-poziom='1'] .script-heading-node,
-:root[data-rozdzial2='podkreslenie'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+:root[data-rozdzial1='podkreslenie'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node,
+.linear-seg[data-rodzaj='heading'][data-styl='podkreslenie'] .script-heading-node,
+:root[data-rozdzial2='podkreslenie'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node {
   border-bottom: 2px solid var(--line-strong);
   padding-bottom: 6px;
 }
-:root[data-rozdzial1='kreska-nad'] .linear-seg[data-poziom='1'] .script-heading-node,
-:root[data-rozdzial2='kreska-nad'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+:root[data-rozdzial1='kreska-nad'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node,
+.linear-seg[data-rodzaj='heading'][data-styl='kreska-nad'] .script-heading-node,
+:root[data-rozdzial2='kreska-nad'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node {
   border-top: 1px solid var(--line-strong);
   padding-top: 12px;
 }
 /* między kreskami: ——— Tytuł ——— */
-:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1'] .script-heading-node::before,
-:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1'] .script-heading-node::after,
-:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node::before,
-:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node::after {
+:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node::before,
+.linear-seg[data-rodzaj='heading'][data-styl='kreski'] .script-heading-node::before,
+:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node::after,
+.linear-seg[data-rodzaj='heading'][data-styl='kreski'] .script-heading-node::after,
+:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node::before,
+:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node::after {
   content: '';
   flex: 1 1 24px;
   align-self: center;
   border-top: 1px solid var(--line-strong);
 }
-:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1'] .script-heading-node .inline-title,
-:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node .inline-title,
-:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1'] .script-heading-node .inline-title,
-:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node .inline-title {
+:root[data-rozdzial1='kreski'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node .inline-title,
+.linear-seg[data-rodzaj='heading'][data-styl='kreski'] .script-heading-node .inline-title,
+:root[data-rozdzial2='kreski'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node .inline-title,
+:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node .inline-title,
+.linear-seg[data-rodzaj='heading'][data-styl='ozdobnik'] .script-heading-node .inline-title,
+:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node .inline-title {
   flex: 0 1 auto;
   width: auto;
   max-width: 100%;
@@ -13754,13 +13760,15 @@ html.okno-powiadomienia #root {
   text-align: center;
 }
 /* ozdobnik nad wyśrodkowanym tytułem, jak przerwa między częściami książki */
-:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1'] .script-heading-node,
-:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node,
+.linear-seg[data-rodzaj='heading'][data-styl='ozdobnik'] .script-heading-node,
+:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node {
   flex-wrap: wrap;
   justify-content: center;
 }
-:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1'] .script-heading-node::before,
-:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node::before {
+:root[data-rozdzial1='ozdobnik'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node::before,
+.linear-seg[data-rodzaj='heading'][data-styl='ozdobnik'] .script-heading-node::before,
+:root[data-rozdzial2='ozdobnik'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node::before {
   content: '⁂';
   flex-basis: 100%;
   text-align: center;
@@ -13770,19 +13778,22 @@ html.okno-powiadomienia #root {
   margin-bottom: 4px;
 }
 /* pasek z boku, w kolorze akcentu */
-:root[data-rozdzial1='pasek'] .linear-seg[data-poziom='1'] .script-heading-node,
-:root[data-rozdzial2='pasek'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+:root[data-rozdzial1='pasek'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node,
+.linear-seg[data-rodzaj='heading'][data-styl='pasek'] .script-heading-node,
+:root[data-rozdzial2='pasek'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node {
   border-left: 4px solid var(--accent);
   padding-left: 10px;
 }
 /* kapitaliki z rozstrzelonymi literami */
-:root[data-rozdzial1='kapitaliki'] .linear-seg[data-poziom='1'] .script-heading-node,
-:root[data-rozdzial2='kapitaliki'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node {
+:root[data-rozdzial1='kapitaliki'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node,
+.linear-seg[data-rodzaj='heading'][data-styl='kapitaliki'] .script-heading-node,
+:root[data-rozdzial2='kapitaliki'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node {
   font-variant: small-caps;
   letter-spacing: 0.08em;
 }
-:root[data-rozdzial1='kapitaliki'] .linear-seg[data-poziom='1'] .script-heading-node .inline-title,
-:root[data-rozdzial2='kapitaliki'] .linear-seg:is([data-poziom='2'], [data-poziom='3']) .script-heading-node .inline-title {
+:root[data-rozdzial1='kapitaliki'] .linear-seg[data-poziom='1']:not([data-styl]) .script-heading-node .inline-title,
+.linear-seg[data-rodzaj='heading'][data-styl='kapitaliki'] .script-heading-node .inline-title,
+:root[data-rozdzial2='kapitaliki'] .linear-seg:is([data-poziom='2'], [data-poziom='3']):not([data-styl]) .script-heading-node .inline-title {
   font-variant: inherit;
   letter-spacing: inherit;
 }
@@ -13827,4 +13838,53 @@ html.okno-powiadomienia #root {
 }
 .ustawienia-odstep-nazwa {
   min-width: 11em;
+}
+
+/* menu rozdziału: wybór stylu tego jednego rozdziału */
+.menu-style-rozdzialu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 2px 10px 6px;
+}
+.menu-style-rozdzialu button {
+  font: inherit;
+  font-size: var(--fs-2, 12px);
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.menu-style-rozdzialu button:first-child {
+  grid-column: 1 / -1;
+}
+.menu-style-rozdzialu button:hover {
+  border-color: var(--line-strong);
+}
+.menu-style-rozdzialu button.wybrany {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* notatka w Linii: odstęp robi tylko segment (Ustawienia → Linia), bez
+   dawnego stałego marginesu — inaczej przy 0 dalej zostawała przerwa */
+.linear-seg .linear-content > .script-text {
+  margin: 0 4px;
+}
+.linear-seg .linear-content > .script-text .tiptap > :first-child {
+  margin-top: 0;
+}
+.linear-seg .linear-content > .script-text .tiptap > :last-child {
+  margin-bottom: 0;
+}
+/* uchwyt z lewej (widoczny po najechaniu) nie podbija wysokości krótkiego
+   elementu — przy odstępie 0 nic nie może zostawać */
+.linear-seg[data-rodzaj] > .linear-side {
+  align-self: flex-start;
+  height: 0;
+  overflow: visible;
 }
