@@ -68,9 +68,8 @@ Poniżej to, co działa, pogrupowane tak, jak się z tego korzysta.
 
 ## Kolejka — co dalej
 
-**Teraz (od 28.11.2026):** użytkownik testuje cały program. Jeśli nie znajdzie błędów,
-na jego znak wydajemy wersję stabilną: pierwsze „1.0” na GitHubie, w której
-Kompendium wreszcie działa w całości.
+**Wersja stabilna 1.1.0 wydana 2.12.2026** (po testach od 28.11.2026) — pierwsza,
+w której Kompendium działa w całości. Kolejne poprawki: 1.1.1, 1.1.2…
 
 **Kierunki po wersji stabilnej** (słowa użytkownika, lista będzie rosła):
 
