@@ -33,10 +33,22 @@ jest tylko program, żadnych notatek.
   powiadomienia i robi codzienne kopie. Ctrl+Z cofa wszystko.
   Aktualizacje pobiera sam.
 
-## Co dalej
+## 🗺️ Roadmap
 
-Telefon z synchronizacją, AI i automatyzacja, poprawki wyglądu i działania,
-rozwój nauki, przegląd skryptu i mapy — zob. [ROADMAP.md](ROADMAP.md).
+- 📱 **Telefon.** Kompendium na telefonie, z synchronizacją z komputerem
+  i z pracą bez internetu.
+- 🤖 **AI i automatyzacja.** Połączenie z AI i zautomatyzowanie żmudnych
+  czynności.
+- 🧠 **Nauka.** Dalsze doskonalenie systemu, spis w Nauce ze zwijanymi
+  sektorami, statystyki i mapa jako tablica.
+- 🧭 **Skrypt i mapa.** Przegląd obu oraz mapa pojęć z powiązaniami między
+  kafelkami.
+- ✍️ **Edytor.** Szybkie wstawianie środowisk (twierdzenie, dowód) oraz
+  pełny LaTeX i TikZ.
+- 🎨 **Wygląd i wygoda.** Poprawki graficzne i funkcjonalne, nowy układ
+  paska bocznego.
+
+Szczegóły: [ROADMAP.md](ROADMAP.md).
 
 ## Dla autora
 

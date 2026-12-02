@@ -3,6 +3,7 @@
 //   node scripts/wydaj.mjs            → następna wersja (1.0.3 → 1.0.4)
 //   node scripts/wydaj.mjs 1.2.0      → konkretna wersja
 //   node scripts/wydaj.mjs --bez-wysylki  → tylko zbuduj instalator
+//   node scripts/wydaj.mjs --opis opis.md → własny opis wydania na GitHubie
 //
 // Co robi:
 // 1. podbija numer wersji (src-tauri/tauri.conf.json i Cargo.toml),
@@ -85,12 +86,14 @@ writeFileSync(
     2,
   ),
 )
+// opis wydania: plik podany jako --opis plik.md, inaczej krótka notka
+const plikOpisu = args[args.indexOf('--opis') + 1]
 const opis = resolve(NSIS, 'opis-wydania.md')
 writeFileSync(
   opis,
-  `Kompendium na Windows. Pobierz plik **${exe}** poniżej i uruchom.\n\n` +
-    'Gdy Windows pokaże „System Windows ochronił ten komputer”: Więcej informacji → Uruchom mimo to.\n\n' +
-    'Kolejne wersje program pobiera sam. Notatek tu nie ma — tylko program.\n',
+  args.includes('--opis') && plikOpisu
+    ? readFileSync(resolve(plikOpisu), 'utf8')
+    : 'Poprawki i ulepszenia. Program zaktualizuje się sam.\n',
 )
 execFileSync(
   GH,
