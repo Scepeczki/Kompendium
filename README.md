@@ -1,6 +1,6 @@
 # Kompendium
 
-## ⬇ [Pobierz Kompendium na Windows](https://github.com/Scepeczki/Kompendium/releases/latest)
+## [Pobierz Kompendium na Windows](https://github.com/Scepeczki/Kompendium/releases/latest)
 
 Na stronie wydania pobierz plik `Kompendium_…_x64-setup.exe` i uruchom go.
 Gdy Windows pokaże „System Windows ochronił ten komputer”, kliknij
@@ -33,19 +33,19 @@ jest tylko program, żadnych notatek.
   powiadomienia i robi codzienne kopie. Ctrl+Z cofa wszystko.
   Aktualizacje pobiera sam.
 
-## 🗺️ Roadmap
+## Roadmap
 
-- 📱 **Telefon.** Kompendium na telefonie, z synchronizacją z komputerem
+- **Telefon.** Kompendium na telefonie, z synchronizacją z komputerem
   i z pracą bez internetu.
-- 🤖 **AI i automatyzacja.** Połączenie z AI i zautomatyzowanie żmudnych
+- **AI i automatyzacja.** Połączenie z AI i zautomatyzowanie żmudnych
   czynności.
-- 🧠 **Nauka.** Dalsze doskonalenie systemu, spis w Nauce ze zwijanymi
+- **Nauka.** Dalsze doskonalenie systemu, spis w Nauce ze zwijanymi
   sektorami, statystyki i mapa jako tablica.
-- 🧭 **Skrypt i mapa.** Przegląd obu oraz mapa pojęć z powiązaniami między
+- **Skrypt i mapa.** Przegląd obu oraz mapa pojęć z powiązaniami między
   kafelkami.
-- ✍️ **Edytor.** Szybkie wstawianie środowisk (twierdzenie, dowód) oraz
+- **Edytor.** Szybkie wstawianie środowisk (twierdzenie, dowód) oraz
   pełny LaTeX i TikZ.
-- 🎨 **Wygląd i wygoda.** Poprawki graficzne i funkcjonalne, nowy układ
+- **Wygląd i wygoda.** Poprawki graficzne i funkcjonalne, nowy układ
   paska bocznego.
 
 Szczegóły: [ROADMAP.md](ROADMAP.md).
