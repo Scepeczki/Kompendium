@@ -131,13 +131,17 @@ function renderMarkdownUncached(src: string, opts: RenderOptions): string {
     return `${poczatek}class="zdj-${polozenie}"${styl}`
   })
   // znaczniki wcięć akapitów ⟦wL,F⟧ / ⟦wL,F,R⟧ (px) → style; patrz src/indent.ts
+  // Znacznik bywa w środku pogrubienia/kursywy na początku akapitu
+  // (`**⟦w5,0⟧Tytuł**` → <p><strong>⟦w5,0⟧…) — wtedy też idzie na akapit.
   html = html.replace(
-    /<(p|li)>⟦w(-?\d+),(-?\d+)(?:,(\d+))?⟧/g,
-    (_, tag: string, l: string, f: string, r?: string) =>
+    /<(p|li)>((?:<(?:strong|em|b|i|u|s|del|span)\b[^>]*>)*)⟦w(-?\d+),(-?\d+)(?:,(\d+))?⟧/g,
+    (_, tag: string, otwarte: string, l: string, f: string, r?: string) =>
       `<${tag} style="margin-left:${l}px;text-indent:${f}px${
         r ? `;margin-right:${r}px` : ''
-      }">`,
+      }">${otwarte}`,
   )
+  // zgubione w środku akapitu (np. po złamaniu linii) — nie pokazujemy surowo
+  html = html.replace(/⟦w-?\d+,-?\d+(?:,\d+)?⟧/g, '')
   // znaczniki rozmiaru tekstu ⟦sNN⟧…⟦/s⟧ → span; patrz src/textsize.ts
   html = html
     .replace(/⟦s(\d{1,2})⟧/g, '<span style="font-size:$1px">')
