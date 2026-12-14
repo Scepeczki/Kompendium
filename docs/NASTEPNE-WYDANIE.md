@@ -1,7 +1,7 @@
 ## Kompendium 1.1.1
 
 ### Nowości
-- **Plan nauki.** Nowy przycisk *Plan* w pasku bocznym. Ustawiasz czas (od kiedy do kiedy, dni nauki, limit godzin dziennie, rezerwa), przedmioty i ich trudność w godzinach albo w dniach (poziomy Łatwy / Średni / Trudny albo własna) oraz metodę: równolegle albo po kolei. Program liczy budżet, stałe godziny dziennie i okna przedmiotów na harmonogramie. W dzienniku wpisujesz godziny i procent zrobiony, a program liczy tempo, realną trudność, ile zostało i ile godzin dziennie potrzeba, z wykresami postępu i trudności. Progi pośrednie (np. 60% do kolokwium) pokazują potrzebne godziny dziennie i czy wszystko mieści się w limicie.
+- **Plan nauki.** Nowy przycisk *Plan* w pasku bocznym. Ustawiasz czas (od kiedy do kiedy, dni nauki, limit godzin dziennie, rezerwa), przedmioty i ich trudność w godzinach albo w dniach (poziomy Łatwy / Średni / Trudny albo własna) oraz metodę: równolegle albo po kolei. Program liczy budżet, stałe godziny dziennie i okna przedmiotów na harmonogramie. W dzienniku wpisujesz godziny i procent zrobiony, a program liczy tempo, realną trudność, ile zostało i ile godzin dziennie potrzeba, z wykresami postępu i trudności. Progi pośrednie (np. 60% do kolokwium) pokazują potrzebne godziny dziennie i czy wszystko mieści się w limicie. Gdy plan zaczął się wcześniej, okna i godziny dziennie liczą się od dziś z tego, co zostało, więc zaległość rozkłada się na resztę czasu, a nie spada na jeden dzień.
 - **Styl jednego rozdziału.** Prawy przycisk na rozdziale w Linii → *Styl tego rozdziału*. Można wybrać inny wygląd tylko dla niego (podkreślenie, kreski, ozdobnik, pasek, kapitaliki) albo *Jak w Ustawieniach*.
 
 ### Poprawki

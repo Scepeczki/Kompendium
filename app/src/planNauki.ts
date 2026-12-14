@@ -162,34 +162,62 @@ export interface Okno {
   przyrost: number
 }
 
-/** Okna przedmiotów: równolegle każdy ma cały okres, po kolei — H_i / D dni. */
-export function okna(plan: PlanNauki): Map<string, Okno> {
-  const c = czas(plan)
+/** Rozkłada godziny przedmiotów na dni nauki od `start` do końca planu:
+ *  równolegle każdy przez cały ten czas, po kolei — okno = godziny / D dni,
+ *  gdzie D = suma godzin / dni nauki. Przedmiot bez godzin nie dostaje okna. */
+function ulozOkna(plan: PlanNauki, start: string, godziny: Map<string, number>, trudnosc: Map<string, number>) {
+  const dn = dniNauki(plan, start, plan.do)
+  const suma = [...godziny.values()].reduce((s, x) => s + x, 0)
+  const D = dn ? suma / dn : 0
   const wynik = new Map<string, Okno>()
-  if (plan.metoda === 'rownolegle' || !c.D) {
+  const przyrost = (id: string, hDzien: number) => {
+    const H = trudnosc.get(id) ?? 0
+    return H ? (hDzien / H) * 100 : 0
+  }
+  if (plan.metoda === 'rownolegle' || !D) {
     for (const p of plan.przedmioty) {
-      const H = godzinyPrzedmiotu(plan, p)
-      wynik.set(p.id, {
-        od: plan.od,
-        do: plan.do,
-        dni: c.dniNauki,
-        hDzien: c.dniNauki ? H / c.dniNauki : 0,
-        przyrost: c.dniNauki ? 100 / c.dniNauki : 0,
-      })
+      const hDzien = dn ? (godziny.get(p.id) ?? 0) / dn : 0
+      wynik.set(p.id, { od: start, do: plan.do, dni: dn, hDzien, przyrost: przyrost(p.id, hDzien) })
     }
     return wynik
   }
   let zuzyte = 0
   for (const p of plan.przedmioty) {
-    const H = godzinyPrzedmiotu(plan, p)
-    const dni = H / c.D
+    const h = godziny.get(p.id) ?? 0
+    if (h <= 0) {
+      wynik.set(p.id, { od: start, do: start, dni: 0, hDzien: 0, przyrost: 0 })
+      continue
+    }
+    const dni = h / D
     // początek: pierwszy dzień nauki po zużytych (całe dni; ułamek dzieli dzień)
-    const od = poDniachNauki(plan, plan.od, Math.floor(zuzyte + 1e-9) + 1)
-    const doDnia = poDniachNauki(plan, plan.od, zuzyte + dni)
-    wynik.set(p.id, { od, do: doDnia, dni, hDzien: c.D, przyrost: H ? (c.D / H) * 100 : 0 })
+    const od = poDniachNauki(plan, start, Math.floor(zuzyte + 1e-9) + 1)
+    const doDnia = poDniachNauki(plan, start, zuzyte + dni)
+    wynik.set(p.id, { od, do: doDnia, dni, hDzien: D, przyrost: przyrost(p.id, D) })
     zuzyte += dni
   }
   return wynik
+}
+
+/** Okna z pierwotnego planu, liczone od początku okresu. To linia odniesienia:
+ *  „ile powinno być zrobione”, linia planu na wykresie. */
+export function oknaPlanu(plan: PlanNauki): Map<string, Okno> {
+  const H = new Map(plan.przedmioty.map((p) => [p.id, godzinyPrzedmiotu(plan, p)]))
+  return ulozOkna(plan, plan.od, H, H)
+}
+
+/** Okna od dziś: to, co ZOSTAŁO, rozłożone na dni nauki od dziś do końca.
+ *  Pominięty dzień nie każe nadrabiać wszystkiego naraz — praca się przesuwa,
+ *  a godziny dziennie rosną po trochu. Przed początkiem planu = plan pierwotny. */
+export function okna(plan: PlanNauki, dzis = dzisiaj()): Map<string, Okno> {
+  if (dzis <= plan.od) return oknaPlanu(plan)
+  const zostalo = new Map<string, number>()
+  const trudnosc = new Map<string, number>()
+  for (const p of plan.przedmioty) {
+    const m = pomiar(plan, p)
+    zostalo.set(p.id, m.zostalo)
+    trudnosc.set(p.id, m.H)
+  }
+  return ulozOkna(plan, dzis, zostalo, trudnosc)
 }
 
 // --- postęp ----------------------------------------------------------------
@@ -201,31 +229,8 @@ const wpisyPrzedmiotu = (plan: PlanNauki, id: string) =>
     .sort((a, b) => (a.w.data === b.w.data ? a.i - b.i : a.w.data < b.w.data ? -1 : 1))
     .map(({ w }) => w)
 
-export interface Postep {
-  /** Procent zrobiony (z ostatniego wpisu). */
-  P: number
-  godziny: number
-  /** Tempo: procent na godzinę; null, gdy jeszcze brak danych. */
-  v: number | null
-  /** Zakładana trudność (godziny). */
-  Hplan: number
-  /** Realna trudność z tempa (godziny); bez danych = zakładana. */
-  H: number
-  zostalo: number
-  /** Do kiedy (koniec okna albo planu). */
-  koniec: string
-  /** Dni nauki od dziś (albo od początku okna) do końca. */
-  dniDoKonca: number
-  /** Potrzebne godziny dziennie; null, gdy nie ma już dni. */
-  potrzeba: number | null
-  /** Ile procent powinno być zrobione dziś według planu. */
-  planDzis: number
-  /** Kolejne punkty (data, P, realna trudność po tym dniu) — do wykresów. */
-  punkty: { data: string; P: number; godziny: number; H: number | null }[]
-}
-
-export function postep(plan: PlanNauki, p: Przedmiot, dzis = dzisiaj()): Postep {
-  const okno = okna(plan).get(p.id)!
+/** Co wynika z samego dziennika: procent, godziny, tempo, trudność, ile zostało. */
+function pomiar(plan: PlanNauki, p: Przedmiot) {
   const Hplan = godzinyPrzedmiotu(plan, p)
   let godziny = 0
   let P = 0
@@ -238,22 +243,46 @@ export function postep(plan: PlanNauki, p: Przedmiot, dzis = dzisiaj()): Postep 
   const v = godziny > 0 && P > 0 ? P / godziny : null
   const H = v ? 100 / v : Hplan
   const zostalo = Math.max(0, H * (1 - Math.min(P, 100) / 100))
+  return { P, godziny, v, Hplan, H, zostalo, punkty }
+}
+
+export interface Postep {
+  /** Procent zrobiony (z ostatniego wpisu). */
+  P: number
+  godziny: number
+  /** Tempo: procent na godzinę; null, gdy jeszcze brak danych. */
+  v: number | null
+  /** Zakładana trudność (godziny). */
+  Hplan: number
+  /** Realna trudność z tempa (godziny); bez danych = zakładana. */
+  H: number
+  zostalo: number
+  /** Do kiedy (koniec okna od dziś). */
+  koniec: string
+  /** Dni nauki od dziś (albo od początku okna) do końca. */
+  dniDoKonca: number
+  /** Potrzebne godziny dziennie; null, gdy nie ma już dni. */
+  potrzeba: number | null
+  /** Ile procent powinno być zrobione dziś według planu pierwotnego. */
+  planDzis: number
+  /** Kolejne punkty (data, P, realna trudność po tym dniu) — do wykresów. */
+  punkty: { data: string; P: number; godziny: number; H: number | null }[]
+}
+
+export function postep(plan: PlanNauki, p: Przedmiot, dzis = dzisiaj()): Postep {
+  const m = pomiar(plan, p)
+  const okno = okna(plan, dzis).get(p.id)!
+  const pierwotne = oknaPlanu(plan).get(p.id)!
   const start = dzis > okno.od ? dzis : okno.od
   const dniDoKonca = dniNauki(plan, start, okno.do)
-  const wOknie = dniNauki(plan, okno.od, dzis < okno.do ? dzis : okno.do)
-  const planDzis = dzis < okno.od ? 0 : Math.min(100, okno.dni ? (wOknie / okno.dni) * 100 : 100)
+  const wOknie = dniNauki(plan, pierwotne.od, dzis < pierwotne.do ? dzis : pierwotne.do)
+  const planDzis = dzis < pierwotne.od ? 0 : Math.min(100, pierwotne.dni ? (wOknie / pierwotne.dni) * 100 : 100)
   return {
-    P,
-    godziny,
-    v,
-    Hplan,
-    H,
-    zostalo,
+    ...m,
     koniec: okno.do,
     dniDoKonca,
-    potrzeba: zostalo <= 0 ? 0 : dniDoKonca ? zostalo / dniDoKonca : null,
+    potrzeba: m.zostalo <= 0 ? 0 : dniDoKonca ? m.zostalo / dniDoKonca : null,
     planDzis,
-    punkty,
   }
 }
 

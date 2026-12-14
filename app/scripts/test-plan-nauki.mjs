@@ -119,6 +119,18 @@ await page.keyboard.press('Control+z')
 await page.waitForTimeout(400)
 check('Ctrl+Z przywraca wpis', (await page.locator('.plan-wpisy li').count()) === 2)
 
+// plan zaczęty w przeszłości, bez wpisów: praca przesuwa się od dziś, a nie
+// spada cała na jeden dzień (zgłoszenie z 14.12)
+{
+  const dzien = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
+  await page.locator('.plan-czas-pola label:has-text("Od") input').fill(dzien(-70))
+  await page.locator('.plan-czas-pola label:has-text("Do") input').fill(dzien(70))
+  await page.waitForTimeout(300)
+  const potrzeby = await page.locator('.plan-karta:has(h3:text("Postęp")) tbody tr td:last-child').allInnerTexts()
+  const liczby = potrzeby.map((t) => parseFloat(t.replace(',', '.')))
+  check('plan zaczęty wcześniej: nic nie spada na jeden dzień', liczby.every((x) => x > 0) && Math.max(...liczby) < 1.3 * Math.min(...liczby), potrzeby.join(' | '))
+}
+
 // po odświeżeniu wszystko zostaje
 await page.reload()
 await page.waitForSelector('text=Kompendium')
