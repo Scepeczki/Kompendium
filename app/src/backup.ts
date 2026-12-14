@@ -3,6 +3,7 @@ import { db } from './db'
 import { oznaczBezCofania } from './cofanie'
 import { wczytajObrazy } from './obrazy'
 import { pobierzPlik } from './pulpit'
+import type { PlanNauki } from './planNauki'
 import type {
   BlockTypeDef,
   BlockVersion,
@@ -38,6 +39,8 @@ export interface BackupData {
   nauka?: JednostkaNauki[]
   pamiec?: PamiecKafelka[]
   historia?: WpisNauki[]
+  /** Plany nauki — brak w kopiach sprzed planowania. */
+  plany?: PlanNauki[]
   /** Ustawienia wyglądu (localStorage, klucze ui.*). Nie są danymi, ale
    *  kopia zapasowa ma odtworzyć program takim, jakim się go zostawiło. */
   ustawienia?: Record<string, string>
@@ -67,7 +70,7 @@ function backupFileName(): string {
  *  jadą osobno jako pliki. Wspólne dla kopii zapasowej i dla migawki na
  *  telefon, żeby nie były dwiema implementacjami tego samego. */
 export async function zbierzDane(): Promise<{ dane: BackupData; pdfy: PdfDoc[] }> {
-  const [concepts, versions, folders, paths, pdfs, subpages, relations, blockTypes, obrazy, nauka, pamiec, historia] =
+  const [concepts, versions, folders, paths, pdfs, subpages, relations, blockTypes, obrazy, nauka, pamiec, historia, plany] =
     await Promise.all([
       db.concepts.toArray(),
       db.versions.toArray(),
@@ -81,6 +84,7 @@ export async function zbierzDane(): Promise<{ dane: BackupData; pdfy: PdfDoc[] }
       db.nauka.toArray(),
       db.pamiec.toArray(),
       db.historia.toArray(),
+      db.plany.toArray(),
     ])
   return {
     dane: {
@@ -98,6 +102,7 @@ export async function zbierzDane(): Promise<{ dane: BackupData; pdfy: PdfDoc[] }
       nauka,
       pamiec,
       historia,
+      plany,
       ustawienia: zbierzUstawienia(),
     },
     pdfy: pdfs,
@@ -132,6 +137,7 @@ export async function wczytajDane(
       db.nauka,
       db.pamiec,
       db.historia,
+      db.plany,
     ],
     async () => {
       // wczytanie kopii to nie działanie do cofania (i byłoby ogromne)
@@ -148,6 +154,7 @@ export async function wczytajDane(
       await db.nauka.bulkPut(data.nauka ?? [])
       await db.pamiec.bulkPut(data.pamiec ?? [])
       await db.historia.bulkPut(data.historia ?? [])
+      await db.plany.bulkPut(data.plany ?? [])
     },
   )
   await wczytajObrazy()

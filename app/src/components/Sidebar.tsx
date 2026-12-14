@@ -49,6 +49,8 @@ interface Props {
   /** Ile powtórek na dziś (licznik przy przycisku). */
   doPowtorki?: number
   powtorkiActive?: boolean
+  planActive?: boolean
+  onOpenPlan?: () => void
   onOpenPowtorki?: () => void
 }
 
@@ -115,6 +117,8 @@ export function Sidebar({
   onOpenSettings,
   doPowtorki,
   powtorkiActive,
+  planActive,
+  onOpenPlan,
   onOpenPowtorki,
 }: Props) {
   const typy = useBlockTypes()
@@ -1321,6 +1325,16 @@ export function Sidebar({
             <Icon name="nauka" />
             <span>Powtórki</span>
             {!!doPowtorki && <span className="licznik-powtorek">{doPowtorki}</span>}
+          </button>
+        )}
+        {onOpenPlan && (
+          <button
+            className={`sidebar-foot-btn ${planActive ? 'active' : ''}`}
+            title="Plan nauki: czas, przedmioty, postęp i progi"
+            onClick={onOpenPlan}
+          >
+            <Icon name="plan" />
+            <span>Plan</span>
           </button>
         )}
         <button

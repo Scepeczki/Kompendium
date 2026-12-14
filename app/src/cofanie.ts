@@ -58,7 +58,7 @@ const zamknieteDo = new Map<string, number>()
 const liniaPiszeSama = (pathId: string) => plotna.has(pathId) || (zamknieteDo.get(pathId) ?? 0) > Date.now()
 
 /** Tabele cofane. Pamięć i historia nauki to wyniki — nie cofamy ich. */
-const TABELE = ['concepts', 'versions', 'pdfs', 'folders', 'paths', 'subpages', 'relations', 'blockTypes', 'obrazy', 'nauka']
+const TABELE = ['concepts', 'versions', 'pdfs', 'folders', 'paths', 'subpages', 'relations', 'blockTypes', 'obrazy', 'nauka', 'plany']
 /** Pola, których zmiana sama w sobie nie jest działaniem. */
 const ZNACZNIKI_CZASU = new Set(['updatedAt', 'zmieniono'])
 /** Sektor/fiszka: pola, które się edytuje. Reszta to postęp nauki (etap,

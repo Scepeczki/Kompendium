@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { BUILTIN_BLOCK_TYPES, isSymmetricRelation } from './types'
 import { topoOrder } from './topo'
+import type { PlanNauki } from './planNauki'
 import type {
   BlockType,
   BlockTypeDef,
@@ -34,6 +35,7 @@ class KompendiumDB extends Dexie {
   nauka!: Table<JednostkaNauki, string>
   pamiec!: Table<PamiecKafelka, string>
   historia!: Table<WpisNauki, string>
+  plany!: Table<PlanNauki, string>
 
   constructor() {
     super('kompendium')
@@ -154,6 +156,8 @@ class KompendiumDB extends Dexie {
       pamiec: 'klucz, termin, slaby',
       historia: 'id, kiedy, jednostkaId',
     })
+    // v11: plan nauki (czas, przedmioty, dziennik, progi) — tylko nowa tabela.
+    this.version(11).stores({ plany: 'id, utworzono' })
     this.version(8)
       .stores({
         concepts: 'id, name, type, createdAt, updatedAt, folderId, *tags',

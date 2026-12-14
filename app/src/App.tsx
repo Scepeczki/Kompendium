@@ -12,6 +12,7 @@ import { SettingsPage } from './components/SettingsPage'
 import { DialogProvider } from './components/Dialogs'
 import { Icon } from './components/Icon'
 import { Powtorki } from './components/Powtorki'
+import { PlanNaukiWidok } from './components/PlanNaukiWidok'
 import { KomunikatNaEkranie } from './components/KomunikatNaEkranie'
 import { SesjaNauki, type CelSesji } from './components/SesjaNauki'
 import { dociagnijSlabe, minutyDouczania, minutyPrzemapowania, minutyPrzerwy, planNauki } from './nauka'
@@ -95,6 +96,7 @@ function Widok() {
   const [showSettings, setShowSettings] = useState(false)
   /** Strona Powtórek i otwarta sesja (test / powtórka). */
   const [showPowtorki, setShowPowtorki] = useState(false)
+  const [showPlan, setShowPlan] = useState(false)
   const [sesja, setSesja] = useState<CelSesji | null>(null)
   /** Ile na dziś — licznik przy przycisku Powtórek. */
   const planDzis = useLiveQuery(() => planNauki(), [])
@@ -270,6 +272,7 @@ function Widok() {
     // z listy musi je zamknąć — inaczej klik w kafelek nic nie robi.
     setShowSettings(false)
     setShowPowtorki(false)
+    setShowPlan(false)
     setSesja(null)
   }
 
@@ -284,6 +287,7 @@ function Widok() {
     setSelecting(false)
     setShowSettings(false)
     setShowPowtorki(false)
+    setShowPlan(false)
     setSesja(null)
   }
 
@@ -376,7 +380,7 @@ function Widok() {
   const cols = [`${sidebarW}px`, '5px', 'minmax(300px, 1fr)']
   // Przy otwartej ścieżce przycisk PDF stoi na górnym pasku, więc boczny
   // pasek do przywracania tylko zabierałby miejsce.
-  const sciezkaNaEkranie = !!openPathId && !showSettings && !showGraph && !showPowtorki && !sesja
+  const sciezkaNaEkranie = !!openPathId && !showSettings && !showGraph && !showPowtorki && !showPlan && !sesja
   if (showPdf) cols.push('5px', `${pdfW}px`)
   else if (!sciezkaNaEkranie) cols.push('30px')
 
@@ -429,15 +433,26 @@ function Widok() {
           setShowGraph((g) => !g)
           setShowSettings(false)
           setShowPowtorki(false)
+          setShowPlan(false)
           setSesja(null)
         }}
         openPathId={openPathId}
         onOpenPath={openPath}
         doPowtorki={doPowtorki}
         powtorkiActive={showPowtorki && !showSettings}
+        planActive={showPlan && !showSettings}
+        onOpenPlan={() => {
+          setSzuflada(false)
+          setShowPlan(true)
+          setShowPowtorki(false)
+          setShowSettings(false)
+          setShowGraph(false)
+          setSesja(null)
+        }}
         onOpenPowtorki={() => {
           setSzuflada(false)
           setShowPowtorki(true)
+          setShowPlan(false)
           setShowSettings(false)
           setShowGraph(false)
           setSesja(null)
@@ -477,6 +492,8 @@ function Widok() {
           />
           <KomunikatNaEkranie />
         </div>
+      ) : showPlan ? (
+        <PlanNaukiWidok onClose={() => setShowPlan(false)} />
       ) : showPowtorki ? (
         <Powtorki
           onStart={setSesja}
