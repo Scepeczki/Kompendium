@@ -99,7 +99,6 @@ export function UstawieniaNauki() {
           kliknięciem. Wyłączone: powtórka zero kończy się na teście czatem.
         </span>
       </label>
-      {wiersz('zadanWPowtorce')}
 
       <h3 className="settings-grupa">Ocena sektora</h3>
       {wiersz('progDobrze')}

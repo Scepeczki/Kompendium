@@ -270,9 +270,8 @@ przerywają jego pasma.
 ### Powtórki
 
 Zwykła powtórka jest bez czatu: zakryj, napisz, odsłoń, oceń. **Co jakiś
-czas** powtórka jest **rozszerzona** (czat, zadania albo trudny tryb, na
-zmianę; zadania tylko w sektorze, który je ma — po kilka naraz, za każdym
-razem kolejne), nigdy w pierwszych dwóch: domyślnie co 3. powtórkę, a gdy terminy
+czas** powtórka jest **rozszerzona** (czat albo trudny tryb, na
+zmianę; zadania sektora są we wszystkich jego powtórkach), nigdy w pierwszych dwóch: domyślnie co 3. powtórkę, a gdy terminy
 się oddalą (ponad 60 dni), co 2. Terminy liczy **FSRS** (darmowy algorytm
 z Anki) przy celu **95%**, ustawialnym do 97%.
 

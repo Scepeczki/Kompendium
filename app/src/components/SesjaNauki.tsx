@@ -24,14 +24,12 @@ import {
   kluczZadania,
   laczna,
   ocenaPoCzacie,
-  znaneKlucze,
   ocenialny,
   opisDni,
   podglad,
   podpowiedz,
   rodzajRozszerzonej,
   wezlySektora,
-  zadaniaDoPowtorki,
   zapiszSesje,
   naProbe,
   znajdzTypZadania,
@@ -230,26 +228,17 @@ export function SesjaNauki({ cel, onZamknij, onJumpToSource }: Props) {
   const wszystkieZadania = useZadania(sektor)
   /** Zadania w tej sesji: w teście końcowym wszystkie, w powtórce
    *  rozszerzonej z zadaniami kilka (za każdym razem kolejne). */
-  /** Nowe zadania (dołożone do nauczonego sektora, jeszcze nieuczone) —
-   *  wchodzą też do zwykłej powtórki sektora. */
-  const noweZadania =
-    useLiveQuery(async () => {
-      const ids = sektor?.etap === 'powtorki' ? (sektor.zadania ?? []) : []
-      if (!ids.length) return new Set<string>()
-      const [p, znane] = await Promise.all([db.pamiec.bulkGet(ids.map(kluczZadania)), znaneKlucze()])
-      return new Set(ids.filter((id, i) => !p[i] && !znane.has(kluczZadania(id))))
-    }, [sektor?.etap, (sektor?.zadania ?? []).join()]) ?? new Set<string>()
   const zadaniaSesji = useMemo(() => {
     const l = wszystkieZadania ?? []
     if (!sektor) return []
     if (czesc) return l.filter((c) => czesc.zadania.includes(c.id))
-    if (koncowy) return l
-    const nowe = l.filter((c) => noweZadania.has(c.id))
-    if (rozszerzona !== 'zadanie') return nowe
-    const wybrane = new Set([...zadaniaDoPowtorki(sektor, l.map((c) => c.id)), ...nowe.map((c) => c.id)])
-    return l.filter((c) => wybrane.has(c.id))
+    // Test końcowy i KAŻDA powtórka nauczonego sektora — wszystkie jego
+    // zadania. Dawniej wracały tylko w co trzeciej powtórce rozszerzonej, po
+    // kilka, i douczonych zadań prawie się nie widziało (decyzja 2026-12-15).
+    if (koncowy || sektor.etap === 'powtorki') return l
+    return []
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wszystkieZadania, koncowy, rozszerzona, sektor?.id, sektor?.rozszerzonych, czesc, noweZadania])
+  }, [wszystkieZadania, koncowy, sektor?.id, sektor?.etap, czesc])
   const wezly: PathNode[] = sektor ? wezlySektora(sektor, sciezka) : []
   /** Kafelek rodzaju „Zadanie" stojący w Linii sektora to też zadanie:
    *  w teście widać jego treść, a rozwiązanie jest zakryte. */
@@ -459,9 +448,7 @@ export function SesjaNauki({ cel, onZamknij, onJumpToSource }: Props) {
           ? 'Powtórka rozszerzona · trudny tryb'
           : rozszerzona === 'czat'
             ? 'Powtórka rozszerzona · test czatem'
-            : rozszerzona === 'zadanie' && zadaniaSesji.length
-              ? 'Powtórka rozszerzona · zadania'
-              : 'Powtórka'
+            : 'Powtórka'
 
   // ---- próba samego testu czatem: wygląd jak w prawdziwej nauce ----
   if (cel.probaCzatu && j) {

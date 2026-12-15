@@ -739,23 +739,13 @@ export async function zapiszSesje(w: WynikSesji): Promise<PoSesji> {
   return wynik
 }
 
-/** Co rozszerza tę powtórkę: na zmianę czat, zadania (jeśli sektor je ma)
- *  i trudny tryb. Zaczyna czat — on sprawdza najwięcej. */
-export function rodzajRozszerzonej(j: JednostkaNauki, ileZadan = j.zadania?.length ?? 0): RodzajRozszerzonej {
+/** Co rozszerza tę powtórkę: na zmianę czat i trudny tryb. Zaczyna czat —
+ *  on sprawdza najwięcej. Zadania nie mają już osobnej kolejki: wchodzą do
+ *  każdej powtórki sektora. */
+export function rodzajRozszerzonej(j: JednostkaNauki): RodzajRozszerzonej {
   if (j.czatNastepnym) return 'czat'
-  const kolej: RodzajRozszerzonej[] = ileZadan > 0 ? ['czat', 'zadanie', 'trudny'] : ['czat', 'trudny']
+  const kolej: RodzajRozszerzonej[] = ['czat', 'trudny']
   return kolej[(j.rozszerzonych ?? 0) % kolej.length]
-}
-
-/** Które zadania wchodzą do tej powtórki rozszerzonej: kilka naraz,
- *  a następnym razem kolejne — po kolei przez wszystkie. */
-export function zadaniaDoPowtorki(j: JednostkaNauki, wazne: string[]): string[] {
-  const n = wazne.length
-  if (!n) return []
-  const k = Math.min(n, wez('zadanWPowtorce'))
-  const runda = Math.floor((j.rozszerzonych ?? 0) / 3)
-  const od = (runda * k) % n
-  return Array.from({ length: k }, (_, i) => wazne[(od + i) % n])
 }
 
 // ---------------------------------------------------------------------------

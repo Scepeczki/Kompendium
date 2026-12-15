@@ -416,7 +416,8 @@ await page.click('.powtorki-pozycja[data-rodzaj="sektor"]:has-text("Podstawy") b
 await page.waitForSelector('.sesja-element')
 check('pierwsza rozszerzona to test czatem', (await page.locator('.sesja-rodzaj').textContent()).includes('czatem') &&
   (await page.locator('.sesja-czat').count()) === 1)
-for (let i = 0; i < 2; i++) {
+check('powtórka sektora ma wszystkie jego zadania', (await page.locator('.sesja-element-zadanie').count()) === 2)
+for (let i = 0; i < (await page.locator('.sesja-element').count()); i++) {
   await page.locator('.sesja-element').nth(i).locator('button:has-text("Sprawdź")').click()
   await page.locator('.sesja-element').nth(i).locator('button:has-text("Tak")').click()
 }
@@ -434,20 +435,8 @@ const s3 = d.nauka.find((j) => j.id === sektor.id)
 check('rozszerzona policzona, luki przy sektorze', s3.rozszerzonych === 1 && s3.ostatniaRozszerzona === 3 && s3.luki === '- zapomniał o symetrii')
 await page.click('.sesja-wynik button:has-text("Gotowe")')
 
-// --- następna rozszerzona: zadania ---
+// --- następna rozszerzona: trudny tryb (zadania są w każdej powtórce) ---
 await zmienJednostke(sektor.id, { ...zalegly, karta: { ...s3.karta, due: zalegly.termin }, powtorek: 5, ostatniaRozszerzona: 3, rozszerzonych: 1 })
-await page.reload()
-await page.waitForSelector('text=Kompendium')
-await page.waitForTimeout(600)
-await page.click('.sidebar-powtorki')
-await page.click('.powtorki-pozycja[data-rodzaj="sektor"]:has-text("Podstawy") button:has-text("Zacznij")')
-await page.waitForSelector('.sesja-element')
-check('druga rozszerzona: zadania (sektor je ma)', (await page.locator('.sesja-rodzaj').textContent()).includes('zadania') &&
-  (await page.locator('.sesja-element-zadanie').count()) === 2 && (await page.locator('.sesja-czat').count()) === 0)
-await page.click('.sesja .btn:has-text("Wróć")')
-
-// --- trzecia rozszerzona: trudny tryb ---
-await zmienJednostke(sektor.id, { ...zalegly, karta: { ...s3.karta, due: zalegly.termin }, powtorek: 5, ostatniaRozszerzona: 3, rozszerzonych: 2 })
 await page.reload()
 await page.waitForSelector('text=Kompendium')
 await page.waitForTimeout(600)
@@ -458,8 +447,20 @@ check('zaległy sektor z napisem „rozszerzona"', (await poz.innerText()).inclu
 await poz.locator('button:has-text("Zacznij")').click()
 await page.waitForSelector('.sesja')
 await page.waitForSelector('.sesja-nazwa:has-text("Co tu stoi?")')
-check('trudny tryb: nazwy kafelków zakryte, bez zadań', (await page.locator('.sesja-rodzaj').textContent()).includes('trudny') &&
-  (await page.locator('.sesja-nazwa:has-text("Co tu stoi?")').count()) === 2 && (await page.locator('.sesja-element-zadanie').count()) === 0)
+check('druga rozszerzona: trudny tryb, nazwy zakryte, zadania też są', (await page.locator('.sesja-rodzaj').textContent()).includes('trudny') &&
+  (await page.locator('.sesja-nazwa:has-text("Co tu stoi?")').count()) >= 2 && (await page.locator('.sesja-element-zadanie').count()) === 2)
+await page.click('.sesja .btn:has-text("Wróć")')
+
+// --- trzecia rozszerzona: znów czat ---
+await zmienJednostke(sektor.id, { ...zalegly, karta: { ...s3.karta, due: zalegly.termin }, powtorek: 5, ostatniaRozszerzona: 3, rozszerzonych: 2 })
+await page.reload()
+await page.waitForSelector('text=Kompendium')
+await page.waitForTimeout(600)
+await page.click('.sidebar-powtorki')
+await page.click('.powtorki-pozycja[data-rodzaj="sektor"]:has-text("Podstawy") button:has-text("Zacznij")')
+await page.waitForSelector('.sesja-element')
+check('trzecia rozszerzona: znów czat, z zadaniami', (await page.locator('.sesja-rodzaj').textContent()).includes('czatem') &&
+  (await page.locator('.sesja-element-zadanie').count()) === 2)
 await page.click('.sesja .btn:has-text("Wróć")')
 
 // --- Ustawienia → Nauka ---
@@ -471,7 +472,7 @@ await page.fill('[data-nauka="cel"] input', '97')
 await page.waitForTimeout(200)
 check('Ustawienia: zmiana celu zapisuje się', (await page.evaluate(() => localStorage.getItem('ui.nauka.cel'))) === '97')
 check('Ustawienia: zadania w powtórce zero, bez polecenia zadań', (await page.locator('.settings-check:has-text("Zadania w powtórce zero") input').isChecked()) &&
-  (await page.locator('[data-nauka="zadanWPowtorce"] input').inputValue()) === '2' &&
+  (await page.locator('[data-nauka="zadanWPowtorce"]').count()) === 0 &&
   (await page.locator('textarea[aria-label="Polecenie: ułóż zadania"]').count()) === 0)
 check('Ustawienia: cel nauki słowami użytkownika', (await page.locator('.settings-textarea').first().inputValue()).includes('Przywołać Sens Treści'))
 

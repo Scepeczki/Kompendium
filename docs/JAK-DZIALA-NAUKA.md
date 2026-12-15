@@ -231,8 +231,9 @@ przerwa, krótki test (który **nie rusza** terminów) i znowu dogrywka.
 
 ## 8. Powtórki rozszerzone
 
-Co kilka powtórek sektora powtórka jest **rozszerzona**, na zmianę: czat → zadania
-(jeśli sektor je ma, 2 kolejne zadania) → trudny tryb (zakryte są też nazwy kafelków).
+Co kilka powtórek sektora powtórka jest **rozszerzona**, na zmianę: czat → trudny tryb
+(zakryte są też nazwy kafelków). Zadania sektora (wszystkie, także douczone później)
+są w **każdej** jego powtórce, zwykłej i rozszerzonej (od 1.1.1).
 
 - nigdy przed 3. powtórką,
 - potem co 3 powtórki,
@@ -267,7 +268,6 @@ sam nie zmienia.
 | Uparty kafelek po | 4 wpadkach |
 | Dogrywek najwięcej | 2 nieudane |
 | Powtórka rozszerzona od / co / przy dalekich | 3. / co 3 / co 2 (od 60 dni) |
-| Zadań w powtórce | 2 |
 
 ## 12. Pytania do oceny
 
