@@ -18,7 +18,6 @@ import { INDENT_RE, INDENT_RE_ANY, indentStyle, parseIndents } from '../indent'
 import {
   SIZE_MAX,
   SIZE_MIN,
-  SIZE_OPTIONS,
   applySizeToSelection,
   blockTextWithMap,
   findSizeSpans,
@@ -389,10 +388,16 @@ const BlankParagraph = Paragraph.extend({
 
 /** Rozmiar tekstu: pokazuje liczbę, a nie „Aa".
  *
- *  Trzy rzeczy naraz. Widać, ile ten tekst ma teraz — a gdy nic nie ustawiono,
- *  widać rozmiar podstawowy odczytany z pola, więc liczba zawsze coś znaczy.
- *  Lista podpowiada rozmiary co jeden punkt. A wpisać można dowolną liczbę,
- *  bo żadna lista nie zgadnie wszystkiego. */
+ *  Widać, ile ten tekst ma teraz — a gdy nic nie ustawiono, rozmiar
+ *  podstawowy odczytany z pola, więc liczba zawsze coś znaczy. Obok pola
+ *  własna lista wszystkich rozmiarów do przewinięcia (lista przeglądarki
+ *  filtrowała się wpisaną liczbą i bywała pusta). Wpisaną liczbę zatwierdza
+ *  dopiero Enter albo wyjście z pola — wcześniej „1" przy pisaniu „14"
+ *  potrafiło od razu się zatwierdzić i oddać kursor tekstowi, a następna
+ *  cyfra lądowała w miejscu zaznaczenia. Zaznaczenie jest zapamiętywane
+ *  przy wejściu w pole i przywracane przed nałożeniem rozmiaru. */
+const ROZMIARY = Array.from({ length: SIZE_MAX - SIZE_MIN + 1 }, (_, i) => i + SIZE_MIN)
+
 export function PoleRozmiaru({ editor }: { editor: Editor }) {
   const teraz = sizeAtSelection(editor)
   const [bazowy, setBazowy] = useState<number | null>(null)
@@ -404,15 +409,26 @@ export function PoleRozmiaru({ editor }: { editor: Editor }) {
   const pokazywane = String(teraz ?? bazowy ?? '')
   const [wpis, setWpis] = useState(pokazywane)
   const [pisze, setPisze] = useState(false)
-  /** To samo, tylko do odczytania w obsłudze zdarzeń, które przychodzą po
-   *  zatwierdzeniu — inaczej opuszczenie pola zatwierdzałoby je drugi raz,
-   *  i to wartością, która zdążyła się już podmienić. */
+  const [otwarta, setOtwarta] = useState(false)
+  /** Do odczytu w obsłudze zdarzeń przychodzących po zatwierdzeniu — inaczej
+   *  wyjście z pola zatwierdzałoby je drugi raz. */
   const piszeRef = useRef(false)
+  const zakres = useRef<{ from: number; to: number } | null>(null)
+  const listaRef = useRef<HTMLDivElement>(null)
   if (!pisze && wpis !== pokazywane) setWpis(pokazywane)
+
+  const zapamietaj = () => {
+    const { from, to } = editor.state.selection
+    zakres.current = { from, to }
+  }
 
   const zatwierdz = (raw: string) => {
     setPisze(false)
     piszeRef.current = false
+    setOtwarta(false)
+    const z = zakres.current
+    const max = editor.state.doc.content.size
+    if (z && z.to <= max) editor.chain().setTextSelection(z).run()
     const t = raw.trim()
     if (t === '') {
       applySizeToSelection(editor, null)
@@ -425,50 +441,106 @@ export function PoleRozmiaru({ editor }: { editor: Editor }) {
     editor.chain().focus().run()
   }
 
+  // po otwarciu listy obecny rozmiar na środku widoku
+  useEffect(() => {
+    if (!otwarta) return
+    const el = listaRef.current?.querySelector('.wybrany') as HTMLElement | null
+    if (el && listaRef.current) listaRef.current.scrollTop = el.offsetTop - listaRef.current.clientHeight / 2 + 12
+  }, [otwarta])
+
+  const krok = (d: number) => {
+    const n = Math.round(Number(wpis)) || Number(pokazywane) || 16
+    const v = Math.min(SIZE_MAX, Math.max(SIZE_MIN, n + d))
+    setPisze(true)
+    piszeRef.current = true
+    setWpis(String(v))
+    const el = listaRef.current?.querySelector(`[data-v="${v}"]`) as HTMLElement | null
+    el?.scrollIntoView({ block: 'nearest' })
+  }
+
+  const wybrana = Math.round(Number(wpis))
+
   return (
-    <>
+    <span className="rich-size-pole">
       <input
         className="rich-size"
-        list="rozmiary-tekstu"
         inputMode="numeric"
         /* Kliknięcie w pole zabierało zaznaczenie tekstu — a przecież to
-           właśnie zaznaczony fragment ma zmienić rozmiar. Nie oddajemy więc
-           kursora: pole samo się skupia, a podświetlenie zostaje. */
+           właśnie zaznaczony fragment ma zmienić rozmiar. Pole samo się
+           skupia, a podświetlenie zostaje. */
         onMouseDown={(e) => {
           e.preventDefault()
+          if (document.activeElement !== e.currentTarget) zapamietaj()
           ;(e.currentTarget as HTMLInputElement).focus({ preventScroll: true })
           ;(e.currentTarget as HTMLInputElement).select()
+          setOtwarta(true)
         }}
-        title="Rozmiar zaznaczonego tekstu — wybierz z listy albo wpisz własny; puste pole przywraca rozmiar podstawowy"
+        onFocus={() => {
+          if (!zakres.current) zapamietaj()
+        }}
+        title="Rozmiar zaznaczonego tekstu — wybierz z listy albo wpisz i naciśnij Enter; puste pole przywraca rozmiar podstawowy"
         value={wpis}
         onChange={(e) => {
           setPisze(true)
           piszeRef.current = true
-          setWpis(e.target.value)
-          // wybór z listy podpowiedzi zatwierdzamy od razu
-          if (SIZE_OPTIONS.includes(Number(e.target.value))) zatwierdz(e.target.value)
+          setWpis(e.target.value.replace(/[^\d]/g, ''))
         }}
         onBlur={(e) => {
+          setOtwarta(false)
           if (piszeRef.current) zatwierdz(e.target.value)
+          zakres.current = null
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault()
             zatwierdz((e.target as HTMLInputElement).value)
-          }
-          if (e.key === 'Escape') {
+          } else if (e.key === 'Escape') {
+            e.preventDefault()
             setPisze(false)
             piszeRef.current = false
             setWpis(pokazywane)
+            setOtwarta(false)
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            setOtwarta(true)
+            krok(e.key === 'ArrowDown' ? 1 : -1)
           }
         }}
       />
-      <datalist id="rozmiary-tekstu">
-        {SIZE_OPTIONS.map((v) => (
-          <option key={v} value={v} />
-        ))}
-      </datalist>
-    </>
+      <button
+        type="button"
+        className="rich-size-strzalka"
+        tabIndex={-1}
+        title="Lista rozmiarów"
+        onMouseDown={(e) => {
+          e.preventDefault()
+          const pole = e.currentTarget.previousElementSibling as HTMLInputElement
+          if (document.activeElement !== pole) {
+            zapamietaj()
+            pole.focus({ preventScroll: true })
+          }
+          setOtwarta((o) => !o)
+        }}
+      >
+        ▾
+      </button>
+      {otwarta && (
+        <div className="rich-size-lista" ref={listaRef} role="listbox" onMouseDown={(e) => e.preventDefault()}>
+          {ROZMIARY.map((v) => (
+            <div
+              key={v}
+              data-v={v}
+              role="option"
+              aria-selected={v === wybrana}
+              className={v === wybrana ? 'wybrany' : undefined}
+              onClick={() => zatwierdz(String(v))}
+            >
+              {v}
+            </div>
+          ))}
+        </div>
+      )}
+    </span>
   )
 }
 

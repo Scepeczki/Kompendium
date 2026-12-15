@@ -1403,6 +1403,57 @@ button.version-pill.new {
   border-color: var(--accent);
 }
 
+/* własna lista rozmiarów obok pola — do przewinięcia, zawsze pełna */
+.rich-size-pole {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+}
+.rich-size-pole .rich-size {
+  width: 40px;
+  border-radius: 7px 0 0 7px;
+}
+.rich-size-strzalka {
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-left: none;
+  border-radius: 0 7px 7px 0;
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-size: 11px;
+  cursor: pointer;
+}
+.rich-size-strzalka:hover {
+  color: var(--ink);
+}
+.rich-size-lista {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  z-index: 60;
+  width: 64px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 3px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.rich-size-lista > div {
+  padding: 3px 10px;
+  font-size: var(--fs-3);
+  text-align: center;
+  cursor: pointer;
+}
+.rich-size-lista > div:hover {
+  background: var(--accent-soft, rgba(37, 125, 224, 0.12));
+}
+.rich-size-lista > div.wybrany {
+  background: var(--accent);
+  color: #fff;
+}
+
 .rich-content {
   flex: 1;
   overflow-y: auto;

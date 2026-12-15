@@ -167,5 +167,53 @@ console.log(
   }`,
 )
 
+// 10. jak człowiek: klik w pole, wpisywanie cyfra po cyfrze — zaznaczenie
+//     zostaje, nic nie trafia w tekst, a rozmiar wchodzi dopiero po Enter
+await page.click('.view-switch button:has-text("Kod")')
+await page.click('.editor-code .cm-content')
+await page.keyboard.press('Control+a')
+await page.keyboard.type('Zwykły tekst i ważny fragment na końcu.')
+await page.waitForTimeout(700)
+await page.click('.view-switch button:has-text("Wizualny")')
+await page.waitForSelector('.rich-content .tiptap')
+await selectText('ważny fragment')
+await page.click('.rich-size')
+await page.keyboard.type('1')
+await page.waitForTimeout(250)
+await page.keyboard.type('2')
+await page.waitForTimeout(250)
+const wPolu = await page.evaluate(() => document.activeElement?.classList.contains('rich-size'))
+await page.keyboard.press('Enter')
+await page.waitForTimeout(500)
+const tekstPo = await page.evaluate(() => document.querySelector('.rich-content .tiptap p').innerText)
+const zazn = await page.evaluate(() => getSelection().toString())
+await page.click('.view-switch button:has-text("Kod")')
+const code12 = await page.textContent('.editor-code .cm-content')
+console.log(
+  `✓ wpisywanie cyfra po cyfrze: ${
+    wPolu && code12.includes('⟦s12⟧ważny fragment⟦/s⟧') && tekstPo.includes('ważny fragment') ? 'ok' : 'ZLE: ' + code12
+  }; kursor został w polu przy pisaniu: ${wPolu ? 'tak' : 'NIE'}; zaznaczenie po Enter: „${zazn}"`,
+)
+
+// 11. lista rozmiarów: pełna, przewijana, wybór z niej nakłada rozmiar
+await page.click('.view-switch button:has-text("Wizualny")')
+await page.waitForSelector('.rich-content .tiptap')
+await selectText('Zwykły tekst')
+await page.click('.rich-size-strzalka')
+await page.waitForSelector('.rich-size-lista')
+const lista = await page.evaluate(() => {
+  const l = document.querySelector('.rich-size-lista')
+  return { n: l.children.length, przewija: l.scrollHeight > l.clientHeight, pierwszy: l.firstChild.textContent, ostatni: l.lastChild.textContent }
+})
+await page.click('.rich-size-lista [data-v="36"]')
+await page.waitForTimeout(500)
+const listaZamknieta = (await page.$('.rich-size-lista')) === null
+await page.click('.view-switch button:has-text("Kod")')
+const code36 = await page.textContent('.editor-code .cm-content')
+console.log(
+  `✓ lista: ${lista.n} rozmiarów (${lista.pierwszy}–${lista.ostatni}), przewijana: ${lista.przewija ? 'tak' : 'NIE'}; ` +
+    `wybór 36: ${code36.includes('⟦s36⟧Zwykły tekst⟦/s⟧') ? 'ok' : 'ZLE: ' + code36}; lista zamknięta: ${listaZamknieta ? 'tak' : 'NIE'}`,
+)
+
 console.log('BŁĘDY KONSOLI:', errors.length === 0 ? 'brak' : errors.join('\n---\n'))
 await browser.close()
