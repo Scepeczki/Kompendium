@@ -377,7 +377,11 @@ export function PanelNauki({
                 onTest={() => onStart?.({ jednostkaId: s.j.id })}
                 nowe={noweW(s.j, s.wezly)}
                 onDoucz={async () => {
-                  await zacznijDouczanie(s.j.id, noweW(s.j, s.wezly))
+                  // trwa douczanie (np. zmienionych): nowe dołączają do niego (wraca mapowanie)
+                  const d = s.j.douczanie
+                  const n = noweW(s.j, s.wezly)
+                  const sum = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
+                  await zacznijDouczanie(s.j.id, { wezly: sum(d?.wezly, n.wezly), zadania: sum(d?.zadania, n.zadania), zmienione: d?.zmienione })
                   onWybierz(s.j.id)
                   setMapowany(s.j.id)
                 }}
@@ -494,6 +498,11 @@ function KartaSektora({
 }) {
   const { j, wezly } = s
   const ileNowych = nowe.wezly.length + nowe.zadania.length
+  /** Nowe, których trwające douczanie jeszcze nie obejmuje — mogą do niego dołączyć. */
+  const noweSpoza = j.douczanie
+    ? nowe.wezly.filter((id) => !j.douczanie!.wezly.includes(id)).length +
+      nowe.zadania.filter((id) => !j.douczanie!.zadania.includes(id)).length
+    : ileNowych
   const opisD = opisDouczania(j)
   const [menu, setMenu] = useState(false)
   const kafelkow = wezly.filter(ocenialny)
@@ -639,7 +648,7 @@ function KartaSektora({
             <span>
               Powtórka {opisDni(dniDo(j.termin))}
               {slabe > 0 && <span className="znaczek"> słabe: {slabe}</span>}
-              {!j.douczanie && ileNowych > 0 && <span className="znaczek znaczek-nowe"> nowe: {ileNowych}</span>}
+              {noweSpoza > 0 && <span className="znaczek znaczek-nowe"> nowe: {noweSpoza}</span>}
               {opisD && <span className="znaczek znaczek-nowe"> douczanie: {opisD.lacznie}</span>}
             </span>
             <button className="btn btn-maly" title="Powtórz teraz, przed terminem" onClick={onTest}>
@@ -686,14 +695,18 @@ function KartaSektora({
           </div>
         </div>
       )}
-      {j.etap === 'powtorki' && !j.douczanie && ileNowych > 0 && (
+      {j.etap === 'powtorki' && noweSpoza > 0 && (
         <div className="karta-sektora-nowe">
-          <span>
-            Dołożone po nauce: {ileNowych} — mapujesz tylko je, przerwa, test tylko z nich. Termin sektora
-            zostaje.
-          </span>
+          {j.douczanie ? (
+            <span>Dołożone po nauce: {noweSpoza} — dołączą do trwającego douczania (wraca mapowanie).</span>
+          ) : (
+            <span>
+              Dołożone po nauce: {noweSpoza} — mapujesz tylko je, przerwa, test tylko z nich. Termin sektora
+              zostaje.
+            </span>
+          )}
           <button className="btn btn-primary btn-maly" onClick={onDoucz}>
-            Doucz nowe ({ileNowych})
+            {j.douczanie ? `Dołącz do douczania (${noweSpoza})` : `Doucz nowe (${noweSpoza})`}
           </button>
         </div>
       )}
