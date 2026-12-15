@@ -8172,6 +8172,61 @@ body.ciagne-szerokosc * {
     0 0 0 1px var(--paper);
 }
 
+/* zadania sektora w spisie: mała kuleczka w rzędzie i zmniejszona lista */
+.outline-kropka.outline-kropka-zadania {
+  width: 5px;
+  height: 5px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--sektor, var(--accent));
+}
+.outline-miejsce.outline-miejsce-zadania {
+  flex-basis: 8px;
+  display: flex;
+  align-items: center;
+}
+.outline-zadania {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 3px;
+}
+.outline-zadania-glowa,
+.outline-zadanie {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 1px 6px;
+  border-radius: 4px;
+  min-width: 0;
+}
+.outline-zadania-glowa {
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.outline-zadanie {
+  display: block;
+  font-size: 0.74em;
+  color: var(--ink-soft);
+  padding-left: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-zadania-glowa:hover,
+.outline-zadanie:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.outline-przelacz-zadania {
+  font-size: 11px;
+  font-weight: 700;
+}
+
 /* w spisie ogólnym strzałka jest tylko przy rozdziałach z podrozdziałami */
 .outline-ogolny button.outline-chev:not(.open) {
   opacity: 1;

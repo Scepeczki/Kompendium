@@ -39,8 +39,8 @@ await page.evaluate(async () => {
     ids.push('c' + k)
   }
   for (let k = 1; k <= 5; k++) kafelek('z' + k, 'Zadanie ' + k, 'zadanie', 'Polecenie ' + k + '.')
-  const nodes = ids.map((c, i) => ({ id: 'n' + c, kind: 'block', conceptId: c, versionId: null, subpageId: null, x: 0, y: i * 200 }))
-  const edges = ids.slice(1).map((c, i) => ({ id: 'e' + i, from: 'n' + ids[i], to: 'n' + c }))
+  const nodes = [{ id: 'nh', kind: 'heading', text: 'Rozdział A', level: 1, x: 0, y: -200 }, ...ids.map((c, i) => ({ id: 'n' + c, kind: 'block', conceptId: c, versionId: null, subpageId: null, x: 0, y: i * 200 }))]
+  const edges = [{ id: 'eh', from: 'nh', to: 'nc1' }, ...ids.slice(1).map((c, i) => ({ id: 'e' + i, from: 'n' + ids[i], to: 'n' + c }))]
   T.objectStore('paths').put({ id: 'p', name: 'Lista', folderId: null, order: 0, nodes, edges, createdAt: now, updatedAt: now })
   T.objectStore('nauka').put({ id: 's1', rodzaj: 'sektor', pathId: 'p', nazwa: 'Sektor', wezly: ['nc1', 'nc2', 'nc3'], kolor: '#5b8def', etap: 'zadania', powtorek: 0, ostatniaRozszerzona: 0, zadania: ['z1', 'z2', 'z3', 'z4', 'z5'], utworzono: now, zmieniono: now })
   await new Promise((r) => (T.oncomplete = r))
@@ -143,6 +143,61 @@ const wynik = await page.evaluate(async () => {
 })
 check('przewijanie w trakcie przeciągania zostaje (nie skacze z powrotem)', wynik.koniec - wynik.start > 580, JSON.stringify(wynik))
 check('po puszczeniu widok stoi tam, gdzie był', Math.abs(wynik.poPuszczeniu - wynik.koniec) < 30, JSON.stringify(wynik))
+
+// 5. pisanie w rozwiniętym zadaniu — jak w Linii
+const bazaZad = (id) =>
+  page.evaluate(async (id) => {
+    const req = indexedDB.open('kompendium')
+    await new Promise((r) => (req.onsuccess = r))
+    const T = req.result.transaction(['concepts', 'versions'])
+    const c = await new Promise((r) => { const q = T.objectStore('concepts').get(id); q.onsuccess = () => r(q.result) })
+    const v = await new Promise((r) => { const q = T.objectStore('versions').get(c.currentVersionId); q.onsuccess = () => r(q.result) })
+    req.result.close()
+    return { nazwa: c.name, tresc: v.content }
+  }, id)
+await page.locator(`${P} [data-zadanie="z3"] .zadania-wiersz-rozwin`).scrollIntoViewIfNeeded()
+await page.click(`${P} [data-zadanie="z3"] .zadania-wiersz-rozwin`)
+await page.waitForTimeout(400)
+const pole = page.locator(`${P} [data-zadanie="z3"] .script-block-body`).first()
+await pole.click()
+await page.waitForTimeout(300)
+const edytowalne = await page.locator(`${P} [data-zadanie="z3"] [contenteditable="true"]`).count()
+await page.keyboard.press('End')
+await page.keyboard.type(' Dopisane w liście.')
+await page.waitForTimeout(1500)
+const po = await bazaZad('z3')
+check('rozwinięte zadanie da się edytować jak w Linii', edytowalne > 0 && po.tresc.includes('Dopisane w liście.'), JSON.stringify(po))
+
+// 6. spis szczegółowy: kuleczka zadań w zwiniętym rozdziale, zmniejszona lista w rozwiniętym
+await page.click('.outline-rodzaj button[aria-label="Spis szczegółowy"]')
+await page.waitForTimeout(400)
+if (process.env.SHOT_SPIS) await page.locator('.outline').screenshot({ path: process.env.SHOT_SPIS })
+if (!(await page.locator('.outline-kropki').count())) await page.click('.outline-chev.open')
+await page.waitForTimeout(300)
+const kulki = await page.locator('.outline-kropki .outline-kropka-zadania').count()
+check('zwinięty rozdział: mała kuleczka zadań w rzędzie', kulki === 1, String(kulki))
+await page.click('.outline-kropki')
+await page.waitForTimeout(400)
+const wSpisie = await page.locator('.outline-zadania .outline-zadanie').count()
+check('rozwinięty rozdział: zmniejszona lista zadań pod ostatnim kafelkiem sektora', wSpisie === 5, String(wSpisie))
+const rozm = await page.evaluate(() => {
+  const z = document.querySelector('.outline-zadanie')
+  const k = document.querySelector('.outline-kafelek')
+  return [parseFloat(getComputedStyle(z).fontSize), parseFloat(getComputedStyle(k).fontSize)]
+})
+check('zadania w spisie mniejsze niż kafelki', rozm[0] < rozm[1], rozm.join(' < '))
+if (process.env.SHOT_SPIS) await page.locator('.outline').screenshot({ path: process.env.SHOT_SPIS })
+// klik w zadanie w spisie: lista rozwinięta, zadanie otwarte
+await page.click(`${P} .zadania-pasek-glowa`)
+await page.waitForTimeout(300)
+await page.locator('.outline-zadanie', { hasText: 'Zadanie 4' }).click()
+await page.waitForTimeout(900)
+check('klik w zadanie w spisie: lista się rozwija i to zadanie też',
+  (await page.locator(`${P}.otwarty`).count()) === 1 && (await page.locator(`${P} [data-zadanie="z4"] .script-block`).count()) === 1)
+await page.click('.outline-przelacz-zadania')
+await page.waitForTimeout(300)
+check('przełącznik Z chowa zadania w spisie', (await page.locator('.outline-zadania').count()) === 0)
+await page.click('.outline-przelacz-zadania')
 
 check('brak błędów w konsoli', errors.length === 0, errors.join(' | '))
 console.log(problems.length ? `\n${problems.length} problem(ów)` : '\nWszystko OK')

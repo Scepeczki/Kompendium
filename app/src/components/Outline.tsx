@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BlockTypes } from '../blockTypes'
 import { Icon } from './Icon'
 import { przewijaUzytkownik } from '../przewijanie'
@@ -16,7 +16,14 @@ export interface OutlineItem {
   barwa?: string
   /** Kuleczka bez wypełnienia: komentarz, który nie wchodzi do skryptu. */
   pusta?: boolean
+  /** Ostatni kafelek sektora: zadania z listy na jego końcu. */
+  zadania?: { sektorId: string; lista: { id: string; text: string }[] }
 }
+
+/** Wydarzenie: pokaż to zadanie na liście na końcu sektora (rozwiń listę i je). */
+export const POKAZ_ZADANIE = 'komp-pokaz-zadanie'
+/** Spis pokazuje zadania sektorów (kuleczka / zmniejszona lista). */
+const ZADANIA_W_SPISIE = 'spis.zadania'
 
 /** Spis ścieżki: rozdziały, a pod nimi wszystko, co w nich stoi — definicje,
  *  twierdzenia, przykłady i notatki. Wspólny dla Linii i Skryptu. */
@@ -111,6 +118,11 @@ export const outlineId = (nodeId: string) => `outline-${nodeId}`
 /** Element, do którego prowadzi pozycja spisu. Rozdziały mają własne `id`,
  *  a kafelki znajdujemy po znaczniku segmentu — nie mają nagłówka w treści. */
 const znajdz = (domId: string): HTMLElement | null =>
+  // zadania sektora: lista na końcu sektora, a póki nie narysowana — jego ostatni kafelek
+  (domId.startsWith('zadania:')
+    ? ((document.querySelector(`[data-pasek-zadan="${domId.split(':')[1]}"]`) as HTMLElement | null) ??
+      (document.querySelector(`[data-seg="${domId.split(':')[2]}"]`) as HTMLElement | null))
+    : null) ??
   document.getElementById(domId) ??
   (document.querySelector(`[data-seg="${domId}"]`) as HTMLElement | null)
 
@@ -200,6 +212,11 @@ export function Outline({ items, onMove, onMoveSekcja, biezacy, onPoziom, onMenu
     localStorage.setItem(RODZAJ, rodzaj)
   }, [rodzaj])
   const szczegolowy = rodzaj === 'szczegolowy'
+  const [pokazZadania, setPokazZadania] = useState(() => localStorage.getItem(ZADANIA_W_SPISIE) !== '0')
+  useEffect(() => {
+    localStorage.setItem(ZADANIA_W_SPISIE, pokazZadania ? '1' : '0')
+  }, [pokazZadania])
+  const maZadania = items.some((it) => it.zadania?.lista.length)
 
   const [open, setOpen] = useState(() => {
     const zapamietane = localStorage.getItem('ui.outline')
@@ -662,12 +679,42 @@ export function Outline({ items, onMove, onMoveSekcja, biezacy, onPoziom, onMenu
         onClick={() => przelacz(id)}
       >
         {kafelkiRozdzialu.get(id)?.map((it) => (
-          <span key={it.nodeId} className="outline-miejsce" title={it.text}>
-            {kropka(it)}
-          </span>
+          <Fragment key={it.nodeId}>
+            <span className="outline-miejsce" title={it.text}>
+              {kropka(it)}
+            </span>
+            {pokazZadania && !!it.zadania?.lista.length && (
+              <span className="outline-miejsce outline-miejsce-zadania" title={`Zadania (${it.zadania.lista.length})`}>
+                <span className="outline-kropka outline-kropka-zadania" />
+              </span>
+            )}
+          </Fragment>
         ))}
       </button>
     )
+
+  /** Zadania sektora pod jego ostatnim kafelkiem — mniejsze i ciszej. */
+  const zadaniaSektora = (it: OutlineItem, wciecie: number) => {
+    const z = it.zadania!
+    const cel = `zadania:${z.sektorId}:${it.nodeId}`
+    const pokaz = (conceptId?: string) => {
+      window.dispatchEvent(new CustomEvent(POKAZ_ZADANIE, { detail: { sektorId: z.sektorId, conceptId } }))
+      goTo(cel)
+    }
+    return (
+      <div className="outline-zadania" style={{ paddingLeft: wciecie * 12 + 14 }}>
+        <button className="outline-zadania-glowa" title="Pokaż listę zadań sektora" onClick={() => pokaz()}>
+          <span className="outline-kropka outline-kropka-zadania" />
+          Zadania ({z.lista.length})
+        </button>
+        {z.lista.map((x) => (
+          <button key={x.id} className="outline-zadanie" title={x.text} onClick={() => pokaz(x.id)}>
+            {x.text || '(bez nazwy)'}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   if (!open) {
     return (
@@ -725,6 +772,16 @@ export function Outline({ items, onMove, onMoveSekcja, biezacy, onPoziom, onMenu
           >
             <Icon name="spisSzczegolowy" size={1.1} />
           </button>
+          {szczegolowy && maZadania && (
+            <button
+              className={`outline-przelacz-zadania ${pokazZadania ? 'wybrany' : ''}`}
+              title={pokazZadania ? 'Schowaj zadania sektorów w spisie' : 'Pokaż zadania sektorów w spisie (kuleczka i krótka lista)'}
+              aria-pressed={pokazZadania}
+              onClick={() => setPokazZadania((p) => !p)}
+            >
+              Z
+            </button>
+          )}
         </div>
         <button
           className="folder-action"
@@ -778,6 +835,7 @@ export function Outline({ items, onMove, onMoveSekcja, biezacy, onPoziom, onMenu
                     {it.text || '(bez nazwy)'}
                   </span>
                 </button>
+                {pokazZadania && !!it.zadania?.lista.length && zadaniaSektora(it, wciecia[i])}
               </li>
             )
           }

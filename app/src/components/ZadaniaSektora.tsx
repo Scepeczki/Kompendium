@@ -5,8 +5,18 @@ import { db } from '../db'
 import { BlockShell } from './BlockShell'
 import { useDialogs } from './Dialogs'
 import { Icon } from './Icon'
-import { naprawTypZadan, odepnijZadanie, przesunZadanie, usunZadanie, utworzZadania, wstawZadaniaNaListe } from '../nauka'
+import {
+  naprawTypZadan,
+  odepnijZadanie,
+  przesunZadanie,
+  usunZadanie,
+  utworzZadania,
+  wstawZadaniaNaListe,
+  zapiszRozwiazanie,
+  zapiszZadanie,
+} from '../nauka'
 import { useBlockTypes } from '../blockTypes'
+import { POKAZ_ZADANIE } from './Outline'
 import type { BlockVersion, Concept, JednostkaNauki } from '../types'
 
 /** Ostatnio odczytane kafelki zadań, sektory i wersje — na czas działania
@@ -26,6 +36,9 @@ const zPamieci = (ids: string[]): Concept[] | undefined => {
   // brak któregoś (np. nowo dołożony) — pokazujemy resztę, dociągnie się
   return out.length ? out : undefined
 }
+
+/** Pole do pisania z Linii: (id pola, klucz, treść, zapis) → edytor. */
+export type PoleZadania = (segId: string, klucz: string, wartosc: string, zapisz: (md: string) => void) => React.ReactNode
 
 /** Zadania rozwinięte do pełnego kafelka (reszta to zwarte wiersze). */
 const rozwinieteZadania = new Set<string>()
@@ -166,6 +179,17 @@ function useCiagnie() {
 /** Sektory, których lista zadań jest rozwinięta (na czas działania programu). */
 const otwarteListy = new Set<string>()
 
+// Klik w zadanie w spisie treści — zapamiętane także wtedy, gdy listy jeszcze
+// nie ma na ekranie (Linia rysuje tylko okolicę widoku): narysowana lista
+// zacznie od razu rozwinięta, z tym zadaniem otwartym.
+if (typeof window !== 'undefined')
+  window.addEventListener(POKAZ_ZADANIE, (e) => {
+    const d = (e as CustomEvent<{ sektorId: string; conceptId?: string }>).detail
+    if (!d?.sektorId) return
+    otwarteListy.add(d.sektorId)
+    if (d.conceptId) rozwinieteZadania.add(d.conceptId)
+  })
+
 /** Zwinięty pasek „Zadania (N)" na samym końcu sektora w Linii. Zadania z
  *  listy nie są węzłami ścieżki, więc Skrypt i PDF ich nie widzą. Przeciąga
  *  się zwyczajnie: z listy do Linii (staje tam, gdzie upuścisz), z Linii na
@@ -175,8 +199,11 @@ export function PasekZadan({
   onOtworz,
   onDoLinii,
   onZLinii,
+  pole,
 }: {
   sektorId: string
+  /** Pisanie w rozwiniętym zadaniu jak w Linii. Brak = tylko do czytania. */
+  pole?: PoleZadania
   onOtworz?: (conceptId: string) => void
   /** Zadanie wychodzi z paska i staje w Linii jako zwykły kafelek sektora. */
   onDoLinii?: (sektorId: string, conceptId: string) => void
@@ -286,6 +313,18 @@ export function PasekZadan({
       }
       return n
     })
+  // klik w zadanie w spisie treści: lista się rozwija, a to zadanie razem z nią
+  useEffect(() => {
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<{ sektorId: string; conceptId?: string }>).detail
+      if (d?.sektorId !== sektorId) return
+      setOtwarty(() => true)
+      if (d.conceptId) rozwin(d.conceptId, true)
+    }
+    window.addEventListener(POKAZ_ZADANIE, h)
+    return () => window.removeEventListener(POKAZ_ZADANIE, h)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sektorId])
   const wszystkieRozwiniete = zadania.length > 0 && zadania.every((c) => rozwiniete.has(c.id))
   const rozwinWszystkie = (tak: boolean) => {
     for (const c of zadania) rozwin(c.id, tak)
@@ -456,6 +495,7 @@ export function PasekZadan({
                     c={c}
                     wersje={wersje.filter((v) => v.conceptId === c.id)}
                     onZwin={() => rozwin(c.id, false)}
+                    pole={pole}
                     onMenu={(e) => {
                       const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
                       setMenu({ x: r.left, y: r.bottom + 4, c, grupa: grupaDla(c) })
@@ -549,13 +589,32 @@ function ZadanieWLinii({
   wersje,
   onMenu,
   onZwin,
+  pole,
 }: {
   c: Concept
   wersje: BlockVersion[]
   onMenu: (e: React.MouseEvent) => void
   onZwin: () => void
+  pole?: PoleZadania
 }) {
   const [strona, setStrona] = useState<string | null>(null)
+  // Zadanie z listy nie jest węzłem ścieżki — pisze się więc wprost w nim
+  // (to kafelek z folderu ścieżki, nie z biblioteki).
+  const wersja = wersje.find((v) => v.id === c.currentVersionId)
+  const strony = useLiveQuery(
+    () => db.subpages.where('[conceptId+versionId]').equals([c.id, c.currentVersionId]).sortBy('order'),
+    [c.id, c.currentVersionId],
+  )
+  const s = strona ? strony?.find((x) => x.id === strona) : undefined
+  const edytor =
+    pole && wersja && (!strona || s)
+      ? pole(
+          `zadanie:${c.id}`,
+          `zadanie:${c.id}:${s?.id ?? 'glowna'}`,
+          s ? s.content : wersja.content,
+          (md) => void (s ? zapiszRozwiazanie(s.id, md) : zapiszZadanie(c.id, { tresc: md })),
+        )
+      : undefined
   return (
     <BlockShell
       concept={c}
@@ -566,6 +625,9 @@ function ZadanieWLinii({
       showOpen={false}
       bezPaskaWersji
       pochodzenie
+      subsZewn={strony}
+      edytor={edytor}
+      onRename={pole ? (nazwa) => void zapiszZadanie(c.id, { nazwa }) : undefined}
       dzialanie={
         <>
           <button className="folder-action zadania-zwin" title="Zwiń do jednego wiersza" onClick={onZwin}>

@@ -91,7 +91,7 @@ import {
 } from './Outline'
 import { PanelNauki } from './PanelNauki'
 import { SpisNauki } from './SpisNauki'
-import { PasekZadan, ZADANIE_MIME, ZNACZNIK_ZADANIA } from './ZadaniaSektora'
+import { PasekZadan, ZADANIE_MIME, ZNACZNIK_ZADANIA, type PoleZadania } from './ZadaniaSektora'
 import { MenuNauki } from './MenuNauki'
 import { WidokSektorow } from './WidokSektorow'
 import {
@@ -834,6 +834,8 @@ interface RamkaProps {
   onZadanieDoLinii?: (sektorId: string, conceptId: string) => void
   /** Kafelek z Linii przeciągnięty na listę zadań na końcu sektora. */
   onZadanieNaListe?: (sektorId: string, nodeIds: string[], index: number) => void
+  /** Pole do pisania dla zadań z listy — to samo co w Linii. */
+  poleZadania?: PoleZadania
   pelny: boolean
   zaznaczony: boolean
   kreska: 'before' | 'after' | null
@@ -871,6 +873,7 @@ const RamkaSegmentu = memo(
     onOtworzKafelek,
     onZadanieDoLinii,
     onZadanieNaListe,
+    poleZadania,
   }: RamkaProps) {
     return (
       <div
@@ -978,6 +981,7 @@ const RamkaSegmentu = memo(
                 onOtworz={onOtworzKafelek}
                 onDoLinii={onZadanieDoLinii}
                 onZLinii={onZadanieNaListe}
+                pole={poleZadania}
               />
             )}
           </div>
@@ -1817,6 +1821,14 @@ function LinearView({
       await wstawZadaniaNaListe(sektorId, brane.map((x) => x.conceptId), index)
     })()
   }
+  /** Pole tekstowe dla zadań z listy na końcu sektora: to samo, co dostają
+   *  kafelki Linii (wspólny pasek narzędzi, zapis po swojemu). Przez ref,
+   *  żeby segmenty nie przerysowywały się przy każdej zmianie. */
+  const poleTresciRef = useRef<PoleZadania | null>(null)
+  const poleZadania = useCallback<PoleZadania>(
+    (segId, klucz, wartosc, zapisz) => poleTresciRef.current?.(segId, klucz, wartosc, zapisz) ?? null,
+    [],
+  )
   const zadanieNaListe = useCallback((sektorId: string, nodeIds: string[], index: number) => naListeRef.current(sektorId, nodeIds, index), [])
   /** Sąsiedzi zadań w Linii z poprzedniego układu — po nich poznajemy, że
    *  zadanie przyszło albo się przesunęło (a nie tylko sąsiad obok niego). */
@@ -1864,6 +1876,13 @@ function LinearView({
   }, [ordered, sektory, typZadaniaLinii, trybNauki])
   /** Pasma sektorów: który węzeł do którego sektora należy i gdzie pasmo
    *  się zaczyna i kończy (sektor może być rozcięty innymi kafelkami). */
+  /** Nazwy zadań z list na końcach sektorów — do spisu treści. Te kafelki
+   *  nie stoją w Linii, więc nie ma ich wśród jej kafelków. */
+  const idsZadan = (sektory ?? []).flatMap((s) => s.zadania ?? [])
+  const kafelkiZadan = useLiveQuery(
+    async () => new Map((await db.concepts.bulkGet(idsZadan)).flatMap((c) => (c ? [[c.id, c] as const] : []))),
+    [idsZadan.join()],
+  )
   const pasma = useMemo(() => {
     const out = new Map<string, Pasmo>()
     if (!sektory?.length) return out
@@ -2299,6 +2318,8 @@ function LinearView({
     />
   )
 
+  poleTresciRef.current = poleTresci
+
   /** Wszystko, od czego zależy wygląd segmentu, w jednym napisie. */
   const sygnatura = (n: PathNode): string => {
     if (n.kind === 'fusion') {
@@ -2575,7 +2596,16 @@ function LinearView({
     if (n?.kind === 'block' || n?.kind === 'fusion') setBiezacy(n.id)
   }
 
-  const outline = pozycjeSpisu(ordered, (id) => mapy.klocki.get(id), typy)
+  const outline = pozycjeSpisu(ordered, (id) => mapy.klocki.get(id), typy).map((it) => {
+    const p = pasma.get(it.nodeId)
+    const j = p?.koniec ? sektory?.find((x) => x.id === p.id) : undefined
+    if (!j?.zadania?.length) return it
+    const lista = j.zadania.flatMap((id) => {
+      const c = kafelkiZadan?.get(id) ?? mapy.klocki.get(id)
+      return c ? [{ id, text: c.name }] : []
+    })
+    return lista.length ? { ...it, zadania: { sektorId: j.id, lista } } : it
+  })
 
   return (
     <div
@@ -2685,6 +2715,7 @@ function LinearView({
               onOtworzKafelek={otworzKafelek}
               onZadanieDoLinii={onWstawKafelek ? zadanieDoLinii : undefined}
               onZadanieNaListe={onWyjmijZLinii && !trybNauki ? zadanieNaListe : undefined}
+              poleZadania={onEditBlock && !trybNauki ? poleZadania : undefined}
               kreska={h}
               wysokosc={zmierz(n.id)}
               mozeScalic={
