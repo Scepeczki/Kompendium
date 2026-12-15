@@ -7145,6 +7145,53 @@ body.ciagne-szerokosc * {
   display: flex;
 }
 
+/* źródła zwinięte do małego przycisku: stopka bez kreski i prawie bez miejsca */
+.block-stopka:has(> .source-list.zwiniete:only-child),
+.block-stopka:has(> .source-list.zwiniete):not(:has(.block-narzedzia > *)) {
+  justify-content: flex-end;
+  padding: 0 0 6px;
+  margin-top: -4px;
+  border-top: none;
+}
+.source-list.zwiniete,
+.source-list.rozwiniete {
+  margin-top: 0;
+  border-top: none;
+}
+.source-list.rozwiniete {
+  width: 100%;
+}
+.source-list-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-1);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.source-list-mini:hover,
+.source-list-mini.otwarte {
+  opacity: 1;
+  color: var(--ink-soft);
+  border-color: var(--line);
+}
+.source-list-mini-strzalka {
+  display: inline-flex;
+  transition: transform 0.12s;
+}
+.source-list-mini.otwarte .source-list-mini-strzalka {
+  transform: rotate(90deg);
+}
+.source-list.rozwiniete .source-list-items {
+  margin-top: 4px;
+}
+
 .ks-blok .block-stopka {
   display: contents;
 }

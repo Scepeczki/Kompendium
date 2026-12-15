@@ -82,6 +82,10 @@ await page.click('.view-switch button:has-text("Skrypt")')
 await page.waitForSelector('.script-block')
 await page.waitForTimeout(400)
 // 5. nazwy źródeł widać od razu, podgląd po najechaniu
+// źródła w ścieżce są zwinięte do małej książki — rozwijamy
+await page.waitForSelector('.source-list-mini')
+await page.evaluate(() => document.querySelectorAll('.source-list-mini:not(.otwarte)').forEach((b) => b.click()))
+await page.waitForTimeout(200)
 await page.waitForSelector('.source-list-item')
 const items = await page.locator('.source-list-item').count()
 console.log(`✓ źródła pod treścią bloku: ${items}`)

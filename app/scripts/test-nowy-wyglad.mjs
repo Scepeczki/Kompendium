@@ -140,7 +140,12 @@ await page.waitForTimeout(900)
 
 check('kafelek pokazuje skrót rodzaju',
   (await page.locator('.linear-seg .script-block-type').first().textContent()) === 'DEF')
-check('źródło widać od razu jako nazwę, bez rozwijania',
+check('źródło zwinięte do małej książki (bez listy na wierzchu)', (await page.locator('.linear-seg .source-list-mini').count()) > 0 && (await page.locator('.linear-seg .source-list-item').count()) === 0)
+// źródła w ścieżce są zwinięte do małej książki — rozwijamy
+await page.waitForSelector('.source-list-mini', { timeout: 3000 }).catch(() => {})
+await page.evaluate(() => document.querySelectorAll('.source-list-mini:not(.otwarte)').forEach((b) => b.click()))
+await page.waitForTimeout(200)
+check('po kliknięciu w książkę widać nazwę źródła',
   (await page.locator('.source-list-item .source-jump').first().textContent()).trim() === 'Wykład 2, s. 3')
 check('przy kafelku nie ma obrazka strony',
   (await page.locator('.linear-seg img').count()) === 0)

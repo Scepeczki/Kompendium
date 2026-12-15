@@ -237,7 +237,7 @@ export function GroupShell({
       </div>
       </div>
       <div className="block-stopka">
-        <SourceList refs={refs} onJump={onJumpToSource} />
+        <SourceList refs={refs} onJump={onJumpToSource} zwijane />
         <div className="block-narzedzia" />
       </div>
     </section>

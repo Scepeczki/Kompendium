@@ -10,6 +10,7 @@ import {
   type SourceRef,
 } from '../types'
 import { useBlockTypes } from '../blockTypes'
+import { Icon } from './Icon'
 
 interface Props {
   refs: SourceRef[]
@@ -17,6 +18,9 @@ interface Props {
   onJump?: (ref: SourceRef) => void
   /** Gdy podane — przy każdym źródle krzyżyk „odepnij". */
   onRemove?: (ref: SourceRef) => void
+  /** Zwinięte do małego przycisku (książka, liczba, strzałka) — rozwija się
+   *  kliknięciem. Tak w ścieżce: źródła są pod ręką, ale nie zajmują miejsca. */
+  zwijane?: boolean
 }
 
 /** Podgląd wycinka strony PDF pokazywany po najechaniu. */
@@ -101,8 +105,9 @@ export const opisZrodla = (
 /** Źródła pod treścią bloku: nazwy zawsze na wierzchu, podgląd fragmentu po
  *  najechaniu i skok do źródła po kliknięciu. Źródłem może być wycinek PDF
  *  albo inny kafelek — stąd genealogia wiedzy aż do strony w książce. */
-export function SourceList({ refs, onJump, onRemove }: Props) {
+export function SourceList({ refs, onJump, onRemove, zwijane }: Props) {
   const [hover, setHover] = useState<string | null>(null)
+  const [otwarte, setOtwarte] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   const pdfs = useLiveQuery(() => db.pdfs.toArray(), []) ?? []
   const concepts = useLiveQuery(() => db.concepts.toArray(), []) ?? []
@@ -121,8 +126,28 @@ export function SourceList({ refs, onJump, onRemove }: Props) {
     timer.current = window.setTimeout(() => setHover(null), 120)
   }
 
+  const przycisk = zwijane && (
+    <button
+      className={`source-list-mini ${otwarte ? 'otwarte' : ''}`}
+      title={otwarte ? 'Schowaj źródła' : `Źródła (${refs.length}) — pokaż`}
+      aria-expanded={otwarte}
+      onClick={(e) => {
+        e.stopPropagation()
+        setOtwarte((o) => !o)
+      }}
+    >
+      <Icon name="book" size={0.85} />
+      <span>{refs.length}</span>
+      <span className="source-list-mini-strzalka">
+        <Icon name="rozwin" size={0.8} />
+      </span>
+    </button>
+  )
+  if (zwijane && !otwarte) return <div className="source-list zwiniete">{przycisk}</div>
+
   return (
-    <div className="source-list">
+    <div className={`source-list ${zwijane ? 'rozwiniete' : ''}`}>
+      {przycisk}
       <div className="source-list-items">
         {refs.map((r) => (
           <span

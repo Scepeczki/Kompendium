@@ -332,7 +332,7 @@ export function BlockShell({
       </div>
       </div>
       <div className="block-stopka">
-        <SourceList refs={version?.sourceRefs ?? []} onJump={onJumpToSource} />
+        <SourceList refs={version?.sourceRefs ?? []} onJump={onJumpToSource} zwijane />
         <div className="block-narzedzia" />
       </div>
     </section>

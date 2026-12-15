@@ -116,6 +116,10 @@ await page.dragAndDrop('.concept-item:has-text("moje ujecie")', '.path-flow', {
 await page.waitForSelector('.path-node')
 await page.click('.view-switch button:has-text("Skrypt")')
 await page.waitForSelector('.script-block')
+// źródła w ścieżce są zwinięte do małej książki — rozwijamy
+await page.waitForSelector('.source-list-mini')
+await page.evaluate(() => document.querySelectorAll('.source-list-mini:not(.otwarte)').forEach((b) => b.click()))
+await page.waitForTimeout(200)
 await page.waitForSelector('.source-list-item')
 const listed = await page.evaluate(() =>
   [...document.querySelectorAll('.source-list-item .source-jump')].map((b) =>

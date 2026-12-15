@@ -5,6 +5,7 @@
 - **Styl jednego rozdziału.** Prawy przycisk na rozdziale w Linii → *Styl tego rozdziału*. Można wybrać inny wygląd tylko dla niego (podkreślenie, kreski, ozdobnik, pasek, kapitaliki) albo *Jak w Ustawieniach*.
 - **Lista zadań sektora jako zwarte wiersze.** Zadania na końcu sektora pokazują się jako krótkie wiersze (numer, rodzaj, nazwa). Klik w wiersz rozwija treść tego jednego zadania, a *Rozwiń wszystkie* / *Zwiń wszystkie* robi to dla całej listy. Kolejność zmienia się strzałkami ↑ ↓ przy wierszu albo przeciąganiem za uchwyt. Rozwinięte zadanie można edytować tak samo jak kafelek w Linii: treść, rozwiązania i nazwę.
 - **Zadania w spisie treści.** W spisie szczegółowym zwinięty rozdział ma na końcu sektora małą kuleczkę zadań, a rozwinięty pokazuje listę zadań w mniejszej formie. Klik w zadanie przewija do listy, rozwija ją i otwiera to zadanie. Przycisk *Z* w nagłówku spisu chowa albo pokazuje zadania.
+- **Źródła zwinięte.** Kafelki w ścieżce i w Skrypcie nie pokazują już listy źródeł pod treścią. Zamiast niej w prawym dolnym rogu stoi mała książka z liczbą źródeł i strzałką; kliknięcie rozwija listę (z podglądem po najechaniu i skokiem do PDF), drugie ją chowa.
 
 ### Poprawki
 - **Odstęp 0 to naprawdę zero.** Notatka miała własny, stały margines, więc nawet po ustawieniu 0 w *Ustawienia → Linia* zostawała przerwa. Teraz odstępem rządzi tylko ustawienie. Wygląd domyślny się nie zmienia (*Wokół notatek* ma teraz domyślnie 54 px, czyli tyle, ile wcześniej dawał tamten margines).

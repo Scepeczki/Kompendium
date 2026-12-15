@@ -72,6 +72,10 @@ await zloz(page, 'Kres gorny i jego notacja')
 await page.waitForSelector('.script-group-block')
 await page.waitForTimeout(700)
 
+// źródła w ścieżce są zwinięte do małej książki — rozwijamy
+await page.waitForSelector('.source-list-mini')
+await page.evaluate(() => document.querySelectorAll('.source-list-mini:not(.otwarte)').forEach((b) => b.click()))
+await page.waitForTimeout(200)
 // 1. źródła składników widać w scalonym bloku
 const zrodla = await page.evaluate(() => {
   const g = document.querySelector('.script-group-block')
