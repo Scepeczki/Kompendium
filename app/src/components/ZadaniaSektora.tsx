@@ -6,7 +6,29 @@ import { BlockShell } from './BlockShell'
 import { useDialogs } from './Dialogs'
 import { Icon } from './Icon'
 import { naprawTypZadan, odepnijZadanie, przesunZadanie, usunZadanie, utworzZadania, wstawZadaniaNaListe } from '../nauka'
+import { useBlockTypes } from '../blockTypes'
 import type { BlockVersion, Concept, JednostkaNauki } from '../types'
+
+/** Ostatnio odczytane kafelki zadań, sektory i wersje — na czas działania
+ *  programu. Po każdej zmianie (nowa kolejność, zadanie wstawione) zapytanie
+ *  do bazy zaczyna się od nowa, a do czasu odpowiedzi lista nie miała czego
+ *  pokazać: znikała cała i po chwili rysowała się od nowa, a Linia skakała.
+ *  Teraz do odpowiedzi stoi to, co już wiadomo — w nowej kolejności. */
+const pamiecKafelkow = new Map<string, Concept>()
+const pamiecSektorow = new Map<string, JednostkaNauki>()
+const pamiecWersji = new Map<string, BlockVersion[]>()
+const zPamieci = (ids: string[]): Concept[] | undefined => {
+  const out: Concept[] = []
+  for (const id of ids) {
+    const c = pamiecKafelkow.get(id)
+    if (c) out.push(c)
+  }
+  // brak któregoś (np. nowo dołożony) — pokazujemy resztę, dociągnie się
+  return out.length ? out : undefined
+}
+
+/** Zadania rozwinięte do pełnego kafelka (reszta to zwarte wiersze). */
+const rozwinieteZadania = new Set<string>()
 
 /** Zadania sektora, które wciąż istnieją — kafelek mógł zostać usunięty
  *  w bibliotece, a sektor pamięta tylko jego id. */
@@ -17,10 +39,15 @@ export function useZadania(j: JednostkaNauki | undefined): Concept[] | undefined
     void naprawTypZadan(ids)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join()])
-  return useLiveQuery(async () => {
-    const cs = await db.concepts.bulkGet(ids)
-    return cs.filter((c): c is Concept => !!c)
-  }, [ids.join()])
+  return useLiveQuery(
+    async () => {
+      const cs = (await db.concepts.bulkGet(ids)).filter((c): c is Concept => !!c)
+      for (const c of cs) pamiecKafelkow.set(c.id, c)
+      return cs
+    },
+    [ids.join()],
+    zPamieci(ids),
+  )
 }
 
 /** Usunięcie zadania na dobre — zawsze po pytaniu. */
@@ -157,7 +184,15 @@ export function PasekZadan({
    *  tylko do czytania (np. widok Nauka). */
   onZLinii?: (sektorId: string, nodeIds: string[], index: number) => void
 }) {
-  const j = useLiveQuery(() => db.nauka.get(sektorId), [sektorId])
+  const j = useLiveQuery(
+    async () => {
+      const x = await db.nauka.get(sektorId)
+      if (x) pamiecSektorow.set(sektorId, x)
+      return x
+    },
+    [sektorId],
+    pamiecSektorow.get(sektorId),
+  )
   const zadania = useZadania(j) ?? []
   // Lista stoi pod OSTATNIM kafelkiem sektora — gdy on się zmienia (zadanie
   // wstawione na koniec, wyjęte), lista przeskakuje i rysuje się od nowa.
@@ -226,7 +261,35 @@ export function PasekZadan({
     window.addEventListener('keydown', h, true)
     return () => window.removeEventListener('keydown', h, true)
   }, [zazn.size])
-  const wersje = useLiveQuery(() => db.versions.where('conceptId').anyOf(ids).toArray(), [ids.join()]) ?? []
+  const wersje =
+    useLiveQuery(
+      async () => {
+        const v = await db.versions.where('conceptId').anyOf(ids).toArray()
+        for (const id of ids) pamiecWersji.set(id, v.filter((x) => x.conceptId === id))
+        return v
+      },
+      [ids.join()],
+      ids.flatMap((id) => pamiecWersji.get(id) ?? []),
+    ) ?? []
+  /** Rozwinięte do pełnego kafelka; reszta to zwarte wiersze — łatwo je
+   *  poukładać, a lista nie zajmuje pół Linii. */
+  const [rozwiniete, ustawRozwiniete] = useState(() => new Set(rozwinieteZadania))
+  const rozwin = (id: string, tak: boolean) =>
+    ustawRozwiniete((r) => {
+      const n = new Set(r)
+      if (tak) {
+        n.add(id)
+        rozwinieteZadania.add(id)
+      } else {
+        n.delete(id)
+        rozwinieteZadania.delete(id)
+      }
+      return n
+    })
+  const wszystkieRozwiniete = zadania.length > 0 && zadania.every((c) => rozwiniete.has(c.id))
+  const rozwinWszystkie = (tak: boolean) => {
+    for (const c of zadania) rozwin(c.id, tak)
+  }
   const edycja = !!onZLinii
   if (!zadania.length && !(edycja && ciagnie)) return null
 
@@ -318,6 +381,18 @@ export function PasekZadan({
       </button>
       {otwarty && (
         <div className="zadania-pasek-tresc">
+          {zadania.length > 1 && (
+            <div className="zadania-pasek-opcje">
+              <button
+                className="btn btn-maly"
+                onClick={() => rozwinWszystkie(!wszystkieRozwiniete)}
+                title={wszystkieRozwiniete ? 'Pokaż zadania jako krótkie wiersze' : 'Pokaż treść wszystkich zadań'}
+              >
+                {wszystkieRozwiniete ? 'Zwiń wszystkie' : 'Rozwiń wszystkie'}
+              </button>
+              {edycja && <span>Kolejność: przeciągnij za uchwyt albo ↑ ↓</span>}
+            </div>
+          )}
           {zadania.map((c, k) => (
             <div
               key={c.id}
@@ -376,14 +451,29 @@ export function PasekZadan({
                 </button>
               )}
               <div className="zadania-pasek-kafelek">
-                <ZadanieWLinii
-                  c={c}
-                  wersje={wersje.filter((v) => v.conceptId === c.id)}
-                  onMenu={(e) => {
-                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-                    setMenu({ x: r.left, y: r.bottom + 4, c, grupa: grupaDla(c) })
-                  }}
-                />
+                {rozwiniete.has(c.id) ? (
+                  <ZadanieWLinii
+                    c={c}
+                    wersje={wersje.filter((v) => v.conceptId === c.id)}
+                    onZwin={() => rozwin(c.id, false)}
+                    onMenu={(e) => {
+                      const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                      setMenu({ x: r.left, y: r.bottom + 4, c, grupa: grupaDla(c) })
+                    }}
+                  />
+                ) : (
+                  <WierszZadania
+                    c={c}
+                    numer={k + 1}
+                    onRozwin={() => rozwin(c.id, true)}
+                    wyzej={edycja && k > 0 ? () => void przesunZadanie(sektorId, c.id, -1) : undefined}
+                    nizej={edycja && k < zadania.length - 1 ? () => void przesunZadanie(sektorId, c.id, 1) : undefined}
+                    onMenu={(e) => {
+                      const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                      setMenu({ x: r.left, y: r.bottom + 4, c, grupa: grupaDla(c) })
+                    }}
+                  />
+                )}
               </div>
             </div>
           ))}
@@ -408,14 +498,62 @@ export function PasekZadan({
   )
 }
 
+/** Zadanie zwinięte do jednego wiersza: numer, rodzaj, nazwa, strzałki. */
+function WierszZadania({
+  c,
+  numer,
+  onRozwin,
+  wyzej,
+  nizej,
+  onMenu,
+}: {
+  c: Concept
+  numer: number
+  onRozwin: () => void
+  wyzej?: () => void
+  nizej?: () => void
+  onMenu: (e: React.MouseEvent) => void
+}) {
+  const typy = useBlockTypes()
+  return (
+    <div className="zadania-wiersz" style={typy.style(c.type)} data-typ={c.type}>
+      <button className="zadania-wiersz-rozwin" title="Pokaż treść zadania" onClick={onRozwin}>
+        <span className="zadania-wiersz-strzalka">
+          <Icon name="rozwin" size={0.85} />
+        </span>
+        <span className="zadania-wiersz-numer">{numer}.</span>
+        <span className="script-block-type type-mini" title={typy.label(c.type)}>
+          {typy.short(c.type)}
+        </span>
+        <span className="zadania-wiersz-nazwa">{c.name}</span>
+      </button>
+      {(wyzej || nizej) && (
+        <>
+          <button className="folder-action" title="Wyżej" disabled={!wyzej} onClick={wyzej}>
+            ↑
+          </button>
+          <button className="folder-action" title="Niżej" disabled={!nizej} onClick={nizej}>
+            ↓
+          </button>
+        </>
+      )}
+      <button className="folder-action zadania-menu-btn" title="Co zrobić z tym zadaniem" onClick={onMenu}>
+        ⋯
+      </button>
+    </div>
+  )
+}
+
 function ZadanieWLinii({
   c,
   wersje,
   onMenu,
+  onZwin,
 }: {
   c: Concept
   wersje: BlockVersion[]
   onMenu: (e: React.MouseEvent) => void
+  onZwin: () => void
 }) {
   const [strona, setStrona] = useState<string | null>(null)
   return (
@@ -429,9 +567,14 @@ function ZadanieWLinii({
       bezPaskaWersji
       pochodzenie
       dzialanie={
-        <button className="folder-action zadania-menu-btn" title="Co zrobić z tym zadaniem" onClick={onMenu}>
-          ⋯
-        </button>
+        <>
+          <button className="folder-action zadania-zwin" title="Zwiń do jednego wiersza" onClick={onZwin}>
+            <Icon name="rozwin" size={0.9} />
+          </button>
+          <button className="folder-action zadania-menu-btn" title="Co zrobić z tym zadaniem" onClick={onMenu}>
+            ⋯
+          </button>
+        </>
       }
     />
   )

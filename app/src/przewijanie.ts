@@ -102,6 +102,14 @@ function podlacz() {
     },
     { capture: true, passive: true },
   )
+  // Przeciąganie: przeglądarka sama przewija widok, gdy kursor z kafelkiem
+  // dojedzie do brzegu. To ruch ręki — inaczej Linia od razu cofała widok
+  // do swojego punktu stałego i kafelek skakał w górę, nie dając zjechać
+  // niżej. dragover przychodzi bez przerwy, póki coś jest ciągnięte.
+  window.addEventListener('dragover', reka, { capture: true, passive: true })
+  // po upuszczeniu znów pilnujemy punktu stałego (wyznaczonego w trakcie)
+  window.addEventListener('drop', () => koniecReki(), { capture: true, passive: true })
+  window.addEventListener('dragend', () => koniecReki(), { capture: true, passive: true })
   const pusc = () => {
     if (!pasekWcisniety) return
     pasekWcisniety = false

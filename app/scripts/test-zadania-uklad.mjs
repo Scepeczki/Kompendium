@@ -142,8 +142,12 @@ check('jeden rodzaj „Zadanie": dawny własny scalony z wbudowanym, kafelek nie
 
 /** Edytor kafelka z Linii: prawy przycisk → „Otwórz kafelek w edytorze". */
 const otworzEdytor = async (seg) => {
-  await page.locator(`[data-seg="${seg}"] .script-block`).first().click({ button: 'right', position: { x: 240, y: 30 } })
-  await page.waitForSelector('.tree-menu')
+  // pasek narzędzi kafelka potrafi wjechać w chwili kliknięcia — do skutku
+  for (let proba = 0; proba < 4; proba++) {
+    await page.locator(`[data-seg="${seg}"] .script-block-type`).first().click({ button: 'right' })
+    if (await page.waitForSelector('.tree-menu', { timeout: 1500 }).then(() => true, () => false)) break
+    await page.keyboard.press('Escape')
+  }
   await page.click('.tree-menu-item:has-text("Otwórz kafelek w edytorze")')
   await page.waitForSelector('.subpage-rail')
   await page.waitForTimeout(400)
@@ -275,7 +279,7 @@ check('dwa zadania dołożone za kafelkiem spoza sektora — poza sektorem', ext
 for (const x of extra) await page.click(`[data-seg="${x.nid}"] .script-block-body`, { modifiers: ['Control'], position: { x: 4, y: 4 } })
 await page.hover(`[data-seg="${extra[0].nid}"]`)
 await ciagnij(`[data-seg="${extra[0].nid}"] .linear-grip`, `${P} .zadania-pasek-glowa`)
-check('dwa zaznaczone w Linii — razem na listę', await czekaj((b) => JSON.stringify(s1(b).zadania) === JSON.stringify(['zt', 'zl', ...extra.map((x) => x.cid)])))
+check('dwa zaznaczone w Linii — razem na listę', await czekaj((b) => JSON.stringify(s1(b).zadania) === JSON.stringify(['zt', 'zl', ...extra.map((x) => x.cid)])), JSON.stringify({ z: s1(await baza()).zadania, extra, zazn: await page.locator('.linear-seg.zaznaczony, .linear-seg.selected').count() }))
 for (const x of extra) await page.click(`${P} [data-zadanie="${x.cid}"] .zadania-pasek-kafelek`, { modifiers: ['Control'], position: { x: 8, y: 8 } })
 check('zaznaczenie na liście widać po obwódce, bez dodatkowego paska', (await page.locator(`${P} .zadania-pasek-zadanie.zaznaczone`).count()) === 2 &&
   (await page.locator(`${P} [data-zaznaczone-zadania]`).count()) === 0)

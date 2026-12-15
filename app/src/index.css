@@ -9434,6 +9434,64 @@ img[data-obraz][width][height] {
   padding: 0 10px 6px;
 }
 
+/* zadania jako zwarte wiersze — rozwija się jedno albo wszystkie */
+.zadania-pasek-opcje {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: var(--fs-2);
+  color: var(--muted);
+}
+.zadania-wiersz {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 2px 4px 2px 2px;
+  margin: 3px 0;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--kolor, var(--line-strong));
+  border-radius: 6px;
+  background: var(--panel);
+}
+.zadania-wiersz:hover {
+  border-color: var(--line-strong);
+  border-left-color: var(--kolor, var(--line-strong));
+}
+.zadania-wiersz-rozwin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-3);
+  color: var(--ink);
+  padding: 4px 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.zadania-wiersz-strzalka {
+  display: inline-flex;
+  color: var(--muted);
+}
+.zadania-wiersz-numer {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 1.6em;
+}
+.zadania-wiersz-nazwa {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zadania-zwin {
+  transform: rotate(90deg);
+}
+
 /* zadania w sesji */
 .sesja-zadania {
   display: flex;
