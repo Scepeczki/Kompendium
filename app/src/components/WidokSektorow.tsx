@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, mainPageName } from '../db'
 import { useBlockTypes } from '../blockTypes'
@@ -317,6 +317,71 @@ export function WidokSektorow({
   const opisEtapu = (s: JednostkaNauki) =>
     s.etap === 'powtorki' && s.termin ? `powtórka ${opisDni(dniDo(s.termin))}` : ETAP_SEKTORA[s.etap]
 
+  // ---- miejsce czytania: zapamiętane jak w Linii, wraca po wyjściu i powrocie ----
+  const srodekRef = useRef<HTMLDivElement>(null)
+  const kluczMiejsca = `ui.miejsceWNauce.${pathId}`
+  const jest = wezly.length > 0
+  useLayoutEffect(() => {
+    const el = srodekRef.current
+    if (!el || !jest) return
+    let zap: { seg?: string; zad?: string; dy?: number; px?: number } = {}
+    try {
+      zap = JSON.parse(localStorage.getItem(kluczMiejsca) ?? '{}')
+    } catch {
+      zap = {}
+    }
+    const postaw = () => {
+      const cel = zap.zad
+        ? el.querySelector(`[data-zadanie="${CSS.escape(zap.zad)}"]`)
+        : zap.seg
+          ? el.querySelector(`li[data-seg="${CSS.escape(zap.seg)}"]`)
+          : null
+      if (cel) el.scrollTop += cel.getBoundingClientRect().top - el.getBoundingClientRect().top - (zap.dy ?? 0)
+      else if (zap.px) el.scrollTop = zap.px
+    }
+    postaw()
+    // wzory i zdjęcia dorastają jeszcze chwilę — miejsce trzymamy, dopóki ręka nie ruszy
+    let reka = false
+    const stop = () => (reka = true)
+    el.addEventListener('wheel', stop, { passive: true })
+    el.addEventListener('pointerdown', stop)
+    el.addEventListener('keydown', stop)
+    const ro = new ResizeObserver(() => {
+      if (!reka) postaw()
+    })
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    const koniec = setTimeout(() => ro.disconnect(), 2500)
+    let czas = 0
+    const zapisz = () => {
+      clearTimeout(czas)
+      czas = window.setTimeout(() => {
+        const gora = el.getBoundingClientRect().top
+        for (const w of el.querySelectorAll<HTMLElement>('li[data-seg], li[data-zadanie]')) {
+          const r = w.getBoundingClientRect()
+          if (r.bottom <= gora + 1) continue
+          const z = { seg: w.dataset.zadanie ? undefined : w.dataset.seg, zad: w.dataset.zadanie, dy: r.top - gora, px: el.scrollTop }
+          try {
+            localStorage.setItem(kluczMiejsca, JSON.stringify(z))
+          } catch {
+            // bez zapamiętania
+          }
+          zap = z
+          return
+        }
+      }, 120)
+    }
+    el.addEventListener('scroll', zapisz, { passive: true })
+    return () => {
+      clearTimeout(koniec)
+      clearTimeout(czas)
+      ro.disconnect()
+      el.removeEventListener('wheel', stop)
+      el.removeEventListener('pointerdown', stop)
+      el.removeEventListener('keydown', stop)
+      el.removeEventListener('scroll', zapisz)
+    }
+  }, [kluczMiejsca, jest])
+
   if (!wezly.length) {
     return (
       <div className="widok-sektorow">
@@ -328,6 +393,7 @@ export function WidokSektorow({
   const pierwszyRaz = new Set<string>()
   return (
     <div
+      ref={srodekRef}
       className={`widok-sektorow ${wybieranySektor ? 'wybieranie' : ''}`}
       onMouseLeave={() => (ciagnie.current = false)}
     >
