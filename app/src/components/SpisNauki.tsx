@@ -5,6 +5,7 @@ import { useBlockTypes } from '../blockTypes'
 import { dniDo, opisDni } from '../nauka'
 import { ETAP_SEKTORA } from './WidokSektorow'
 import type { JednostkaNauki, PathNode } from '../types'
+import { Icon } from './Icon'
 
 type Pozycja =
   | { rodzaj: 'sektor'; klucz: string; s: JednostkaNauki }
@@ -12,6 +13,8 @@ type Pozycja =
   | { rodzaj: 'kafelek'; klucz: string; nodeId?: string; zadanieId?: string; tekst: string; typ?: string; s?: JednostkaNauki }
 
 const KLUCZ_SPIS = 'ui.nauka.spis'
+/** Rodzaj spisu, jak w Linii: ogólny (sektory i rozdziały) albo szczegółowy (też kafelki). */
+const KLUCZ_RODZAJ = 'ui.nauka.spisRodzaj'
 
 function czytaj(): boolean {
   try {
@@ -51,6 +54,21 @@ export function SpisNauki({
       localStorage.setItem(KLUCZ_SPIS, o ? '1' : '0')
     } catch {
       // bez zapamiętania — spis i tak działa
+    }
+  }
+  const [szczegolowy, setSzczegolowy] = useState(() => {
+    try {
+      return localStorage.getItem(KLUCZ_RODZAJ) !== 'ogolny'
+    } catch {
+      return true
+    }
+  })
+  const ustawRodzaj = (sz: boolean) => {
+    setSzczegolowy(sz)
+    try {
+      localStorage.setItem(KLUCZ_RODZAJ, sz ? 'szczegolowy' : 'ogolny')
+    } catch {
+      // bez zapamiętania
     }
   }
   const tylkoSektory = useMemo(() => sektory.filter((s) => s.rodzaj === 'sektor'), [sektory])
@@ -110,8 +128,8 @@ export function SpisNauki({
         }
       }
     }
-    return out
-  }, [wezly, tylkoSektory, kafelek])
+    return szczegolowy ? out : out.filter((p) => p.rodzaj !== 'kafelek')
+  }, [wezly, tylkoSektory, kafelek, szczegolowy])
 
   // ---- bieżące miejsce: pozycja, która stoi u góry środka ----
   const [biezacy, setBiezacy] = useState<string | null>(null)
@@ -172,6 +190,26 @@ export function SpisNauki({
     <nav className="spis-nauki" aria-label="Spis ścieżki w sektorach">
       <div className="spis-nauki-glowa">
         <span className="outline-title">Spis</span>
+        <div className="outline-rodzaj" role="group" aria-label="Rodzaj spisu">
+          <button
+            className={szczegolowy ? '' : 'wybrany'}
+            title="Ogólny: sektory i rozdziały"
+            aria-label="Spis ogólny"
+            aria-pressed={!szczegolowy}
+            onClick={() => ustawRodzaj(false)}
+          >
+            <Icon name="spisOgolny" size={1.1} />
+          </button>
+          <button
+            className={szczegolowy ? 'wybrany' : ''}
+            title="Szczegółowy: sektory, rozdziały i wszystkie kafelki z zadaniami"
+            aria-label="Spis szczegółowy"
+            aria-pressed={szczegolowy}
+            onClick={() => ustawRodzaj(true)}
+          >
+            <Icon name="spisSzczegolowy" size={1.1} />
+          </button>
+        </div>
         <button className="folder-action" title="Schowaj spis" aria-label="Schowaj spis" onClick={() => przelacz(false)}>
           «
         </button>
@@ -199,7 +237,7 @@ export function SpisNauki({
           }
           const def = p.rodzaj === 'kafelek' && p.typ ? typy.def(p.typ) : undefined
           return (
-            <li key={p.klucz} className={`sn-w ${p.s ? 'w-sektorze' : ''}`} style={styl}>
+            <li key={p.klucz} className={`sn-w ${p.s ? 'w-sektorze' : ''} ${p.rodzaj === 'kafelek' && p.zadanieId ? 'sn-zadanie-w' : ''}`} style={styl}>
               <button
                 className={`sn-poz ${p.rodzaj === 'rozdzial' ? `sn-rozdzial poziom-${Math.min(p.poziom, 3)}` : 'sn-kafelek'} ${
                   biezacy === p.klucz ? 'biezaca' : ''

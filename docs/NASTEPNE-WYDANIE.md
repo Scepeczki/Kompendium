@@ -7,6 +7,7 @@
 - **Zadania w spisie treści.** W spisie szczegółowym zwinięty rozdział ma na końcu sektora małą kuleczkę zadań, a rozwinięty pokazuje listę zadań w mniejszej formie. Klik w zadanie przewija do listy, rozwija ją i otwiera to zadanie. Przycisk *Z* w nagłówku spisu chowa albo pokazuje zadania.
 - **Źródła zwinięte.** Kafelki w ścieżce i w Skrypcie nie pokazują już listy źródeł pod treścią. Zamiast niej w prawym dolnym rogu stoi mała książka z liczbą źródeł i strzałką; kliknięcie rozwija listę (z podglądem po najechaniu i skokiem do PDF), drugie ją chowa.
 - **Zadania w każdej powtórce sektora.** Wszystkie zadania sektora wchodzą teraz do każdej jego powtórki, także te douczone później. Dotąd wracały tylko w co trzeciej powtórce rozszerzonej i po kilka, więc prawie się ich nie widziało. Powtórki rozszerzone zmieniają się teraz na przemian: test czatem i trudny tryb. Ustawienie *Zadań w powtórce* zniknęło, bo nie jest już potrzebne.
+- **Spis w widoku Nauka: ogólny i szczegółowy.** Jak w Linii, dwa przyciski w nagłówku spisu: ogólny pokazuje sektory i rozdziały, szczegółowy dokłada kafelki i zadania (zadania mniejszą czcionką). Wybór jest zapamiętywany.
 
 ### Poprawki
 - **Odstęp 0 to naprawdę zero.** Notatka miała własny, stały margines, więc nawet po ustawieniu 0 w *Ustawienia → Linia* zostawała przerwa. Teraz odstępem rządzi tylko ustawienie. Wygląd domyślny się nie zmienia (*Wokół notatek* ma teraz domyślnie 54 px, czyli tyle, ile wcześniej dawał tamten margines).

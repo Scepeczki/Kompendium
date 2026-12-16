@@ -92,6 +92,16 @@ check('Spis: bieżąca pozycja podświetlona', (await page.locator('.spis-nauki 
 await page.click('.spis-nauki .sn-sektor:has-text("Logika")')
 await page.waitForTimeout(300)
 check('Spis: klik w sektor wybiera jego kartę w panelu', (await page.locator('.karta-sektora.aktywna[data-sektor="s1"]').count()) === 1)
+// spis ogólny / szczegółowy, jak w Linii
+await page.click('.spis-nauki button[aria-label="Spis ogólny"]')
+await page.waitForTimeout(200)
+if (process.env.SHOT_SPIS) await page.locator('.spis-nauki').screenshot({ path: process.env.SHOT_SPIS })
+check('Spis ogólny: sektory i rozdziały, bez kafelków', (await page.locator('.spis-nauki .sn-kafelek').count()) === 0 &&
+  (await page.locator('.spis-nauki .sn-rozdzial').count()) === 2 && (await page.locator('.spis-nauki .sn-sektor').count()) >= 1 &&
+  (await page.evaluate(() => localStorage.getItem('ui.nauka.spisRodzaj'))) === 'ogolny')
+await page.click('.spis-nauki button[aria-label="Spis szczegółowy"]')
+await page.waitForTimeout(200)
+check('Spis szczegółowy: kafelki wracają', (await page.locator('.spis-nauki .sn-kafelek:has-text("Spójniki")').count()) === 1)
 await page.click('.spis-nauki button[aria-label="Schowaj spis"]')
 check('Spis: chowa się i pamięta', (await page.locator('.spis-nauki').count()) === 0 &&
   (await page.evaluate(() => localStorage.getItem('ui.nauka.spis'))) === '0')

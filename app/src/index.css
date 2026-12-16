@@ -11730,6 +11730,15 @@ button.sciaga-punkt:hover {
   margin-bottom: 8px;
   padding-right: 4px;
 }
+/* przełącznik ogólny/szczegółowy jak w spisie Linii */
+.spis-nauki-glowa .outline-rodzaj {
+  margin-left: auto;
+}
+/* zadania w spisie mniejsze i ciszej, jak w spisie Linii */
+.sn-zadanie-w .sn-poz {
+  font-size: 0.86em;
+  color: var(--ink-soft);
+}
 .spis-nauki-pusto {
   color: var(--muted);
   font-size: 13px;
