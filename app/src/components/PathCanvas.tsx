@@ -75,7 +75,6 @@ import { topoOrder } from '../topo'
 import { odmien } from '../odmiana'
 import { WKLEJ_DO_SCIEZKI, kopiujKafelki, piszeTekst, wPolu, wklejKopie } from '../schowekKafelkow'
 import { ZAPOMNIJ_WLASNE, wlozDoFolderuSciezki } from '../folderSciezki'
-import { ScriptBody } from './ScriptView'
 import { SubpageTabs } from './SubpageTabs'
 import { BlockShell } from './BlockShell'
 import { GroupShell } from './GroupShell'
@@ -641,6 +640,8 @@ interface LinearViewProps {
   pathId: string
   /** Tryb przypominania: treści zakryte, odsłaniane kliknięciem. */
   zakryte?: boolean
+  /** Przykłady zwinięte do jednego wiersza — rozwija się każdy osobno. */
+  zwinPrzyklady?: boolean
   /** Sektory nauki tej ścieżki — pasma na lewym marginesie. */
   sektory?: JednostkaNauki[]
   /** Widok Nauka: pasma szersze, z nazwą sektora nad pierwszym kafelkiem. */
@@ -1010,6 +1011,33 @@ const RamkaSegmentu = memo(
 
 /** Kafelek w trybie przypominania: widać, że tu coś stoi i czego dotyczy,
  *  ale nie widać treści. Klikasz dopiero wtedy, gdy sam sobie odpowiesz. */
+/** Przykład zwinięty do jednego wiersza: rodzaj i nazwa, klik rozwija. */
+function ZwinietyPrzyklad({
+  opis,
+  onRozwin,
+}: {
+  opis: { znak: string; nazwa: string; barwa?: string }
+  onRozwin: () => void
+}) {
+  return (
+    <button
+      className="przyklad-zwiniety"
+      style={opis.barwa ? ({ '--kolor': opis.barwa } as React.CSSProperties) : undefined}
+      onClick={(e) => {
+        e.stopPropagation()
+        onRozwin()
+      }}
+      title="Kliknij, aby rozwinąć przykład"
+    >
+      <span className="przyklad-zwiniety-strzalka">
+        <Icon name="rozwin" size={0.9} />
+      </span>
+      {opis.znak && <span className="przyklad-zwiniety-znak">{opis.znak}</span>}
+      <span className="przyklad-zwiniety-nazwa">{opis.nazwa}</span>
+    </button>
+  )
+}
+
 function ZakrytyKafelek({
   opis,
   onOdslon,
@@ -1185,6 +1213,7 @@ function LinearView({
   celKlocek,
   pathId,
   zakryte,
+  zwinPrzyklady,
   sektory,
   trybNauki,
   onZaznaczenie,
@@ -1216,6 +1245,15 @@ function LinearView({
   /** Kafelek, przy którym się pracuje — ostatnio kliknięty. Pokazuje go prawy
    *  panel i spis treści. */
   const [biezacy, setBiezacy] = useState<string | null>(null)
+  /** Przykłady rozwinięte ręcznie, gdy przykłady są zwinięte. */
+  const [rozwPrzyklady, setRozwPrzyklady] = useState<Set<string>>(new Set())
+  const przelaczPrzyklad = (id: string) =>
+    setRozwPrzyklady((prev) => {
+      const n = new Set(prev)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
   /** Kafelki odsłonięte ręcznie w trybie zakrytym. */
   const [odsloniete, setOdsloniete] = useState<Set<string>>(new Set())
   useEffect(() => {
@@ -2560,6 +2598,12 @@ function LinearView({
   const doZakrycia = (n: PathNode) =>
     !!zakryte && (n.kind === 'block' || n.kind === 'fusion' || n.kind === 'text')
   const zakrywac = (n: PathNode) => doZakrycia(n) && !odsloniete.has(n.id)
+  /** Przykład (kafelek albo grupa rodzaju „Przykład"), gdy przykłady są zwinięte. */
+  const jestPrzykladem = (n: PathNode) =>
+    !!zwinPrzyklady &&
+    ((n.kind === 'block' && mapy.klocki.get(n.conceptId)?.type === 'przyklad') ||
+      (n.kind === 'fusion' && n.type === 'przyklad'))
+  const zwinietyPrzyklad = (n: PathNode) => jestPrzykladem(n) && !zakrywac(n) && !rozwPrzyklady.has(n.id)
   /** Odsłonięty kafelek chowa się z powrotem tym samym kliknięciem — można
    *  sprawdzić, schować i spróbować jeszcze raz. */
   const przelaczOdsloniecie = (id: string) =>
@@ -2722,10 +2766,26 @@ function LinearView({
                 ordered[i + 1]?.kind === 'block' || ordered[i + 1]?.kind === 'fusion'
               }
               sygnatura={
-                pelny ? `${sygnatura(n)}|${zakrywac(n)}|${doZakrycia(n)}` : ''
+                pelny ? `${sygnatura(n)}|${zakrywac(n)}|${doZakrycia(n)}|${jestPrzykladem(n)}|${zwinietyPrzyklad(n)}` : ''
               }
               rysuj={() =>
-                zakrywac(n) ? (
+                zwinietyPrzyklad(n) ? (
+                  <ZwinietyPrzyklad opis={opisZakrytego(n)} onRozwin={() => przelaczPrzyklad(n.id)} />
+                ) : jestPrzykladem(n) && !doZakrycia(n) ? (
+                  <div className="przyklad-rozwiniety">
+                    <button
+                      className="folder-action przyklad-zwin"
+                      title="Zwiń ten przykład"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        przelaczPrzyklad(n.id)
+                      }}
+                    >
+                      <Icon name="rozwin" size={0.9} />
+                    </button>
+                    <TrescSegmentu sygnatura={sygnatura(n)} rysuj={() => segmentContent(n)} />
+                  </div>
+                ) : zakrywac(n) ? (
                   <ZakrytyKafelek
                     opis={opisZakrytego(n)}
                     onOdslon={() => przelaczOdsloniecie(n.id)}
@@ -3419,14 +3479,14 @@ function CanvasInner({
   const [name, setName] = useState('')
   const [rfNodes, setRfNodes] = useState<Node[]>([])
   const [rfEdges, setRfEdges] = useState<Edge[]>([])
-  const [selected, setSelected] = useState<string[]>([])
+  const [, setSelected] = useState<string[]>([])
   const loadedRef = useRef(false)
   const saveTimer = useRef<number | undefined>(undefined)
-  const { screenToFlowPosition, fitView } = useReactFlow()
+  const { screenToFlowPosition } = useReactFlow()
   const wrapRef = useRef<HTMLDivElement>(null)
 
   // siatka: widoczność (zapamiętywana) + przyciąganie przy wciśniętym Shift
-  const [showGrid, setShowGrid] = useState(
+  const [showGrid] = useState(
     () => localStorage.getItem('ui.pathGrid') === '1',
   )
   useEffect(() => {
@@ -3445,7 +3505,7 @@ function CanvasInner({
   }, [])
 
   // pokazywanie powiązań między kafelkami (relacje z warstwy wiedzy)
-  const [showRelations, setShowRelations] = useState(
+  const [showRelations] = useState(
     () => localStorage.getItem('ui.pathRelations') !== '0',
   )
   useEffect(() => {
@@ -3510,11 +3570,18 @@ function CanvasInner({
   /** Tryb zakryty: kafelki są, ale treści nie widać — odsłania się ją
    *  kliknięciem, sprawdzając po kolei, ile się pamięta. */
   const [zakryte, setZakryte] = useState(false)
+  /** Przykłady zwinięte w Linii (zapamiętywane). */
+  const [zwinPrzyklady, setZwinPrzyklady] = useState(() => localStorage.getItem('ui.linia.zwinPrzyklady') === '1')
+  useEffect(() => {
+    localStorage.setItem('ui.linia.zwinPrzyklady', zwinPrzyklady ? '1' : '0')
+  }, [zwinPrzyklady])
 
-  const [mode, setMode] = useState<'map' | 'linear' | 'script' | 'nauka'>(() => {
-    const m = localStorage.getItem('ui.pathMode')
-    return m === 'linear' || m === 'script' || m === 'nauka' ? m : 'map'
-  })
+  // Widoki Mapa (tablica) i Skrypt zdjęte (1.1.1, decyzja użytkownika):
+  // zostają Linia i Nauka. Tablica React Flow działa dalej w ukryciu — to
+  // ona trzyma kafelki i strzałki ścieżki, z których Linia bierze kolejność.
+  const [mode, setMode] = useState<'linear' | 'nauka'>(() =>
+    localStorage.getItem('ui.pathMode') === 'nauka' ? 'nauka' : 'linear',
+  )
   // Skok „do tego kafelka w tej ścieżce" ma sens w Linii — tam widać, co jest
   // przed nim i za nim. Na Mapie kafelek bywa gdzieś w rogu tablicy.
   useEffect(() => {
@@ -3551,18 +3618,10 @@ function CanvasInner({
   }, [mode])
   // znacznik dla reguł drukowania (drukujemy tylko treść skryptu)
   useEffect(() => {
-    document.body.classList.toggle('script-mode', mode === 'script')
+    document.body.classList.remove('script-mode')
     return () => document.body.classList.remove('script-mode')
   }, [mode])
 
-  // tytuł karty = nazwa ścieżki w widoku skryptu (ładna nazwa pliku PDF)
-  useEffect(() => {
-    if (mode !== 'script') return
-    document.title = `${name || 'Skrypt'} — Kompendium`
-    return () => {
-      document.title = 'Kompendium'
-    }
-  }, [mode, name])
 
   /** Cofanie (Ctrl+Z / Ctrl+Shift+Z, Ctrl+Y) — wspólne dla całego programu
    *  (cofanie.ts). Linia trzyma kafelki i strzałki u siebie w pamięci, więc
@@ -3967,13 +4026,6 @@ function CanvasInner({
     })
   }
 
-  /** Mapa: scal zaznaczone kafelki (kolejność wg położenia). */
-  const handleFuse = () => {
-    const sel = rfNodes
-      .filter((n) => selected.includes(n.id) && (n.type === 'block' || n.type === 'fusion'))
-      .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
-    groupNodes(sel.map((n) => n.id))
-  }
 
   const addTextAt = (fx: number, fy: number) => {
     setRfNodes((ns) => [
@@ -4003,14 +4055,6 @@ function CanvasInner({
     ])
   }
 
-  const handleAddText = () => {
-    const rect = wrapRef.current?.getBoundingClientRect()
-    const pos = screenToFlowPosition({
-      x: (rect?.left ?? 0) + (rect?.width ?? 600) / 2,
-      y: (rect?.top ?? 0) + (rect?.height ?? 400) / 2,
-    })
-    addTextAt(pos.x, pos.y)
-  }
 
   /** Rozdział na mapie — nazwa od razu w oknie pytania (jak przy folderach). */
   const addHeadingAt = async (fx: number, fy: number, level: PoziomRozdzialu = 1) => {
@@ -4027,14 +4071,6 @@ function CanvasInner({
     ])
   }
 
-  const handleAddHeading = (level: PoziomRozdzialu = 1) => {
-    const rect = wrapRef.current?.getBoundingClientRect()
-    const pos = screenToFlowPosition({
-      x: (rect?.left ?? 0) + (rect?.width ?? 600) / 2,
-      y: (rect?.top ?? 0) + (rect?.height ?? 400) / 2,
-    })
-    addHeadingAt(pos.x, pos.y, level)
-  }
 
   const addCommentAt = (fx: number, fy: number) => {
     setRfNodes((ns) => [
@@ -4165,27 +4201,6 @@ function CanvasInner({
     return { x, y: py }
   }
 
-  /** Układa wszystkie kafelki w jedną kolumnę w kolejności skryptu,
-   *  z odstępami wg ich rzeczywistej wysokości. Komentarze idą na margines. */
-  const autoArrange = () => {
-    const ordered = topoOrder(rfNodes.map(fromRfNode), rfEdges.map(fromRfEdge))
-    const byId = new Map(rfNodes.map((n) => [n.id, n]))
-    const next = new Map<string, { x: number; y: number }>()
-    let y = 40
-    for (const o of ordered) {
-      const n = byId.get(o.id)
-      if (!n) continue
-      if (n.type === 'comment') {
-        // notatka boczna obok bieżącego miejsca w kolumnie
-        next.set(n.id, { x: 560, y })
-        continue
-      }
-      next.set(n.id, { x: 80, y })
-      y += heightOf(n) + 50
-    }
-    setRfNodes((ns) => ns.map((n) => (next.has(n.id) ? { ...n, position: next.get(n.id)! } : n)))
-    window.setTimeout(() => fitView({ maxZoom: 1, padding: 0.15, duration: 300 }), 60)
-  }
 
   /** Wstawia węzeł w łańcuch: after → nowy → before (rozcina strzałkę after→before). */
   const chainInsert = (node: Node, afterId: string | null, beforeId: string | null) => {
@@ -4697,10 +4712,6 @@ function CanvasInner({
     ])
   }
 
-  const selectedBlocks = rfNodes.filter(
-    (n) => selected.includes(n.id) && n.type === 'block',
-  ).length
-
   // React Flow wymaga zmemoizowanych handlerów — inaczej wpada w pętlę renderowania.
   const onNodesChange = useCallback(
     (chs: NodeChange[]) => {
@@ -4855,14 +4866,20 @@ function CanvasInner({
             <span className="btn-napis">{zakryte ? 'Odkryj' : 'Zakryj treści'}</span>
           </button>
         )}
-        <div className="view-switch">
+        {mode === 'linear' && (
           <button
-            className={`btn ${mode === 'map' ? 'btn-active' : ''}`}
-            title="Mapa: kafelki i strzałki na nieskończonej tablicy"
-            onClick={() => setMode('map')}
+            className={`btn ${zwinPrzyklady ? 'btn-active' : ''}`}
+            title={
+              zwinPrzyklady
+                ? 'Rozwiń wszystkie przykłady'
+                : 'Zwiń przykłady do jednego wiersza — każdy rozwiniesz kliknięciem'
+            }
+            onClick={() => setZwinPrzyklady((z) => !z)}
           >
-            Mapa
+            <span className="btn-napis">{zwinPrzyklady ? 'Rozwiń przykłady' : 'Zwiń przykłady'}</span>
           </button>
+        )}
+        <div className="view-switch">
           <button
             className={`btn ${mode === 'linear' ? 'btn-active' : ''}`}
             title="Linia: doklejanie segmentów skryptu jeden pod drugim"
@@ -4877,23 +4894,7 @@ function CanvasInner({
           >
             Nauka
           </button>
-          <button
-            className={`btn ${mode === 'script' ? 'btn-active' : ''}`}
-            title="Skrypt: gotowy ciągły dokument (tylko odczyt)"
-            onClick={() => setMode('script')}
-          >
-            Skrypt
-          </button>
         </div>
-        {mode === 'script' && (
-          <button
-            className="btn btn-primary"
-            onClick={() => window.print()}
-            title="Wydrukuj skrypt albo zapisz go jako PDF"
-          >
-            Drukuj / PDF
-          </button>
-        )}
         {onPrzelaczPdf && (
           <button
             className={`btn ${pdfWidoczny ? 'btn-active' : ''}`}
@@ -4909,82 +4910,6 @@ function CanvasInner({
   return (
     <section className="path-canvas">
       {pasekCel ? createPortal(pasekSciezki, pasekCel) : pasekSciezki}
-      {mode === 'map' && (
-        <div className="path-toolbar-tools">
-          <button
-            className="btn"
-            onClick={handleAddText}
-            title="Dodaj notatkę (tkankę łączną / intuicję)"
-          >
-            + Notatka
-          </button>
-          <button
-            className="btn"
-            onClick={() => {
-              const rect = wrapRef.current?.getBoundingClientRect()
-              const pos = screenToFlowPosition({
-                x: (rect?.left ?? 0) + (rect?.width ?? 600) / 2 + 60,
-                y: (rect?.top ?? 0) + (rect?.height ?? 400) / 2 + 60,
-              })
-              addCommentAt(pos.x, pos.y)
-            }}
-            title="Dodaj komentarz do ścieżki (nie trafia do skryptu)"
-          >
-            <Icon name="komentarz" size={1} /> Komentarz
-          </button>
-          <button
-            className="btn"
-            onClick={() => handleAddHeading(1)}
-            title="Dodaj rozdział (dwuklik na kafelku zmienia nazwę, § zmienia poziom)"
-          >
-            <Icon name="rozdzial" size={1} /> Rozdział
-          </button>
-          <button
-            className="btn"
-            onClick={autoArrange}
-            title="Ułóż kafelki w jedną kolumnę w kolejności skryptu, bez nakładania"
-          >
-            ⇅ Ułóż
-          </button>
-          <button
-            className={`btn ${showRelations ? 'btn-active' : ''}`}
-            onClick={() => setShowRelations((r) => !r)}
-            title="Pokaż powiązania między kafelkami (zawieranie, skala, perspektywa) jako przerywane strzałki"
-          >
-            ⇢ Powiązania
-          </button>
-          <button
-            className={`btn ${showGrid ? 'btn-active' : ''}`}
-            onClick={() => setShowGrid((g) => !g)}
-            title="Pokaż/ukryj siatkę (Shift podczas przesuwania przyciąga do linii)"
-          >
-            ⊞ Siatka
-          </button>
-          <button
-            className="btn"
-            onClick={handleFuse}
-            disabled={selectedBlocks < 2}
-            title="Scal zaznaczone kafelki w jeden bloczek (w tej ścieżce)"
-          >
-            <Icon name="scal" size={1} /> Scal ({selectedBlocks})
-          </button>
-        </div>
-      )}
-      {/* Podpowiedź tylko na Mapie: Linia to warsztat pisania, a Skrypt książka. */}
-      {mode === 'map' && (
-        <div className="path-hint">
-          Przeciągnij kafelki z listy po lewej · łącz strzałkami (od dolnej kropki do górnej) ·
-          prawy przycisk = nowy kafelek/notatka/komentarz · Ctrl+klik zaznacza wiele · Shift =
-          przyciąganie do siatki · Delete usuwa
-        </div>
-      )}
-      {mode === 'script' && (
-        <ScriptBody
-          pathId={pathId}
-          onOpenConcept={onOpenConcept}
-          onJumpToSource={onJumpToSource}
-        />
-      )}
       {(mode === 'linear' || mode === 'nauka') && (
         <div className={mode === 'nauka' ? 'nauka-uklad' : 'linia-uklad'}>
         {mode === 'nauka' && (
@@ -5025,6 +4950,7 @@ function CanvasInner({
           celKlocek={celKlocek}
           pathId={pathId}
           zakryte={zakryte}
+          zwinPrzyklady={zwinPrzyklady}
           miejsceWklejenia={miejsceWklejenia}
           onDropConcept={linearDropConcept}
           onMoveSegment={moveSegment}
@@ -5181,7 +5107,7 @@ function CanvasInner({
       <div
         className="path-flow"
         ref={wrapRef}
-        style={mode !== 'map' ? { display: 'none' } : undefined}
+        style={{ display: 'none' }}
         onDrop={handleDrop}
         onDragOver={(e) => e.preventDefault()}
       >

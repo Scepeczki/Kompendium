@@ -23,18 +23,20 @@ await page.waitForSelector('text=Kompendium')
 
 await page.click('button[title*="Nowa ścieżka"]')
 await nazwij(page, 'Ścieżka')
-await page.waitForSelector('.path-flow')
-const flow = await page.locator('.path-flow').boundingBox()
+// widok Mapa zdjęty (1.1.1) — to samo menu rodzajów jest w Linii, w pasku „Dołóż”
+await page.waitForSelector('.linear-append')
+const flow = await page.locator('.linear-append').boundingBox()
+const przycisk = '.linear-append .dodaj-kafelek-pasek > .btn-dolacz:has-text("Kafelek")'
 
 const otworzMenu = async () => {
-  await page.mouse.click(flow.x + flow.width * 0.3, flow.y + flow.height * 0.3, { button: 'right' })
-  await page.waitForSelector('.path-ctxmenu')
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(600)
 }
-const rodzaje = '.path-ctxmenu .dodaj-kafelek:has(> button:has-text("Kafelek")) .dodaj-kafelek-rodzaje'
+const rodzaje = '.linear-append .dodaj-kafelek-pasek:has(> .btn-dolacz:has-text("Kafelek")) .dodaj-kafelek-rodzaje'
 
 // 1. najazd na „Kafelek”, potem powoli na skos w dół do 3. rodzaju na liście
 await otworzMenu()
-const kafelek = await page.locator('.path-ctxmenu .dodaj-kafelek > button:has-text("Kafelek")').boundingBox()
+const kafelek = { ...(await page.locator(przycisk).boundingBox()) }
 await page.mouse.move(kafelek.x + kafelek.width / 2, kafelek.y + kafelek.height / 2)
 await page.waitForSelector(rodzaje, { state: 'visible' })
 const cel = page.locator(`${rodzaje} .tree-menu-item`).nth(2)
@@ -45,10 +47,12 @@ await page.mouse.move(c.x + 20, c.y + c.height / 2, { steps: 25 })
 check('lista rodzajów została po przejeździe na skos', await page.locator(rodzaje).isVisible())
 await page.mouse.click(c.x + 20, c.y + c.height / 2)
 await page.waitForTimeout(400)
-check('klik w rodzaj tworzy kafelek', (await page.locator('.path-node-head').count()) === 1, celNazwa)
+check('klik w rodzaj tworzy kafelek', (await page.locator('.linear-seg').count()) === 1, celNazwa)
 
 // 2. krótkie zjechanie poza listę (np. o kilka pikseli) nie zamyka jej od razu
 await otworzMenu()
+// pasek „Dołóż” zjechał niżej pod nowy kafelek
+Object.assign(kafelek, await page.locator(przycisk).boundingBox())
 await page.mouse.move(kafelek.x + kafelek.width / 2, kafelek.y + kafelek.height / 2)
 await page.waitForSelector(rodzaje, { state: 'visible' })
 const lista = await page.locator(rodzaje).boundingBox()
@@ -60,7 +64,7 @@ await page.waitForTimeout(600)
 check('powrót na listę ją utrzymuje', await page.locator(rodzaje).isVisible())
 
 // 3. dłuższe wyjście zamyka listę (nie zostaje wisząca)
-await page.mouse.move(flow.x + flow.width * 0.8, flow.y + flow.height * 0.8)
+await page.mouse.move(5, 5)
 await page.waitForTimeout(700)
 check('dłuższe wyjście zamyka listę', !(await page.locator(rodzaje).isVisible()))
 

@@ -7,10 +7,16 @@ import { ETAP_SEKTORA } from './WidokSektorow'
 import type { JednostkaNauki, PathNode } from '../types'
 import { Icon } from './Icon'
 
-type Pozycja =
+/** gl — głębokość w spisie: poziom rozdziału, a przy kafelku i sektorze
+ *  poziom rozdziału, w którym stoją (0 = przed pierwszym rozdziałem). */
+type Pozycja = { gl: number } & (
   | { rodzaj: 'sektor'; klucz: string; s: JednostkaNauki }
   | { rodzaj: 'rozdzial'; klucz: string; n: PathNode; tekst: string; poziom: number; s?: JednostkaNauki }
   | { rodzaj: 'kafelek'; klucz: string; nodeId?: string; zadanieId?: string; tekst: string; typ?: string; s?: JednostkaNauki }
+)
+
+/** Wcięcie jednego poziomu spisu (px). */
+const KROK = 14
 
 const KLUCZ_SPIS = 'ui.nauka.spis'
 /** Rodzaj spisu, jak w Linii: ogólny (sektory i rozdziały) albo szczegółowy (też kafelki). */
@@ -104,27 +110,31 @@ export function SpisNauki({
     const out: Pozycja[] = []
     const byl = new Set<string>()
     let poprzedni: JednostkaNauki | undefined
+    let gl = 0
     for (const n of wezly) {
       if (n.kind === 'text') continue
       const s = doSektora.get(n.id)
-      if (s && s !== poprzedni && !byl.has(s.id)) {
-        byl.add(s.id)
-        out.push({ rodzaj: 'sektor', klucz: `s:${s.id}`, s })
-      }
+      const nowySektor = !!s && s !== poprzedni && !byl.has(s.id)
+      if (s && nowySektor) byl.add(s.id)
       poprzedni = s
+      // sektor zaczynający się od rozdziału staje POD nim — zawiera się w nim,
+      // a nie wisi nad nim jak osobny rozdział
+      if (s && nowySektor && n.kind !== 'heading') out.push({ rodzaj: 'sektor', klucz: `s:${s.id}`, s, gl })
       if (n.kind === 'heading') {
-        out.push({ rodzaj: 'rozdzial', klucz: n.id, n, tekst: n.text || 'rozdział', poziom: n.level, s })
+        gl = n.level
+        out.push({ rodzaj: 'rozdzial', klucz: n.id, n, tekst: n.text || 'rozdział', poziom: n.level, s, gl })
+        if (s && nowySektor) out.push({ rodzaj: 'sektor', klucz: `s:${s.id}`, s, gl })
       } else if (n.kind === 'block') {
         const c = kafelek.get(n.conceptId)
-        out.push({ rodzaj: 'kafelek', klucz: n.id, nodeId: n.id, tekst: n.nazwa ?? c?.name ?? 'kafelek', typ: c?.type, s })
+        out.push({ rodzaj: 'kafelek', klucz: n.id, nodeId: n.id, tekst: n.nazwa ?? c?.name ?? 'kafelek', typ: c?.type, s, gl })
       } else if (n.kind === 'fusion') {
-        out.push({ rodzaj: 'kafelek', klucz: n.id, nodeId: n.id, tekst: n.name || 'grupa', typ: n.type, s })
+        out.push({ rodzaj: 'kafelek', klucz: n.id, nodeId: n.id, tekst: n.name || 'grupa', typ: n.type, s, gl })
       }
       const sk = naprawde.get(n.id)
       if (sk && ostatni.get(sk.id) === n.id) {
         for (const z of sk.zadania ?? []) {
           const c = kafelek.get(z)
-          if (c) out.push({ rodzaj: 'kafelek', klucz: `z:${sk.id}:${z}`, zadanieId: z, tekst: c.name, typ: c.type, s: sk })
+          if (c) out.push({ rodzaj: 'kafelek', klucz: `z:${sk.id}:${z}`, zadanieId: z, tekst: c.name, typ: c.type, s: sk, gl })
         }
       }
     }
@@ -220,9 +230,9 @@ export function SpisNauki({
           const styl = p.s ? ({ '--sektor': p.s.kolor ?? '#7a869a' } as React.CSSProperties) : undefined
           if (p.rodzaj === 'sektor') {
             const etap =
-              p.s.etap === 'powtorki' && p.s.termin ? `powtórka ${opisDni(dniDo(p.s.termin))}` : ETAP_SEKTORA[p.s.etap]
+              p.s.etap === 'powtorki' && p.s.termin ? opisDni(dniDo(p.s.termin)) : ETAP_SEKTORA[p.s.etap]
             return (
-              <li key={p.klucz} className="sn-sektor-w" style={styl}>
+              <li key={p.klucz} className="sn-sektor-w" style={{ ...styl, marginLeft: p.gl * KROK }}>
                 <button
                   className={`sn-sektor ${wybrany === p.s.id ? 'wybrany' : ''}`}
                   title="Pokaż sektor w panelu z prawej"
@@ -239,9 +249,11 @@ export function SpisNauki({
           return (
             <li key={p.klucz} className={`sn-w ${p.s ? 'w-sektorze' : ''} ${p.rodzaj === 'kafelek' && p.zadanieId ? 'sn-zadanie-w' : ''}`} style={styl}>
               <button
-                className={`sn-poz ${p.rodzaj === 'rozdzial' ? `sn-rozdzial poziom-${Math.min(p.poziom, 3)}` : 'sn-kafelek'} ${
+                className={`sn-poz ${p.rodzaj === 'rozdzial' ? `sn-rozdzial poziom-${Math.min(p.poziom, 4)}` : 'sn-kafelek'} ${
                   biezacy === p.klucz ? 'biezaca' : ''
                 }`}
+                // rozdział: wcięty wg poziomu; kafelek: o krok głębiej niż jego rozdział
+                style={{ paddingLeft: 12 + (p.rodzaj === 'rozdzial' ? (p.gl - 1) * KROK : p.gl * KROK + 6) }}
                 onClick={() => idz(p)}
               >
                 {def && <span className="sn-typ" style={{ background: def.color }} />}

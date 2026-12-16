@@ -4009,6 +4009,69 @@ body.ciagne-szerokosc * {
 
 /* Tryb przypominania: kafelek zakryty. Widać, że coś tu stoi i czego dotyczy,
    ale treści nie — odsłania się ją dopiero po własnej próbie. */
+/* przykład zwinięty do jednego wiersza (przełącznik „Zwiń przykłady” w Linii) */
+.przyklad-zwiniety {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: var(--fs-3);
+  text-align: left;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--kolor, var(--line-strong));
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+.przyklad-zwiniety:hover {
+  border-color: var(--line-strong);
+  border-left-color: var(--kolor, var(--line-strong));
+}
+.przyklad-zwiniety-strzalka {
+  display: inline-flex;
+  color: var(--muted);
+}
+.przyklad-zwiniety-znak {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--kolor, var(--muted));
+}
+.przyklad-zwiniety-nazwa {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.przyklad-rozwiniety {
+  position: relative;
+}
+.przyklad-zwin {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.przyklad-zwin svg {
+  transform: rotate(90deg);
+}
+.przyklad-zwin:hover {
+  color: var(--ink);
+  background: var(--panel-alt);
+}
+
 .kafelek-zakryty {
   display: flex;
   flex-direction: column;
@@ -11752,20 +11815,20 @@ button.sciaga-punkt:hover {
   overflow-y: auto;
 }
 .sn-sektor-w {
-  margin: 10px 0 2px;
+  margin: 6px 0 2px;
 }
 .sn-sektor-w:first-child {
   margin-top: 0;
 }
 .sn-sektor {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 7px;
   width: 100%;
   font: inherit;
   text-align: left;
-  padding: 5px 8px;
+  padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--sektor) 35%, var(--line));
   border-radius: 8px;
   background: color-mix(in srgb, var(--sektor) 10%, var(--panel));
@@ -11786,15 +11849,16 @@ button.sciaga-punkt:hover {
   background: var(--sektor);
 }
 .sn-sektor-nazwa {
-  font-size: var(--fs-3);
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sn-etap {
-  grid-column: 2;
-  font-size: 11.5px;
+  grid-column: 3;
+  white-space: nowrap;
+  font-size: 11px;
   color: var(--muted);
 }
 .sn-w {
@@ -11835,23 +11899,31 @@ button.sciaga-punkt:hover {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   font-weight: 600;
 }
+/* rozdziały: im głębiej, tym mniejsze i ciszej — podrozdział zawiera się
+   w rozdziale (wcięcie liczy spis wg poziomu) */
 .sn-rozdzial {
   font-weight: 700;
   color: var(--ink);
-  font-size: var(--fs-3);
-  padding-top: 6px;
+  font-size: 15px;
+  padding-top: 8px;
 }
 .sn-rozdzial.poziom-2 {
-  font-weight: 600;
-  padding-left: 22px;
+  font-weight: 650;
+  font-size: 13.5px;
+  padding-top: 5px;
 }
 .sn-rozdzial.poziom-3 {
   font-weight: 600;
-  font-style: italic;
-  padding-left: 28px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  padding-top: 3px;
 }
-.sn-kafelek {
-  padding-left: 22px;
+.sn-rozdzial.poziom-4 {
+  font-weight: 600;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--ink-soft);
+  padding-top: 2px;
 }
 .sn-typ {
   width: 7px;

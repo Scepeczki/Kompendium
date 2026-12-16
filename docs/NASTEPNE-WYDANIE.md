@@ -5,9 +5,12 @@
 - **Styl jednego rozdziału.** Prawy przycisk na rozdziale w Linii → *Styl tego rozdziału*. Można wybrać inny wygląd tylko dla niego (podkreślenie, kreski, ozdobnik, pasek, kapitaliki) albo *Jak w Ustawieniach*.
 - **Lista zadań sektora jako zwarte wiersze.** Zadania na końcu sektora pokazują się jako krótkie wiersze (numer, rodzaj, nazwa). Klik w wiersz rozwija treść tego jednego zadania, a *Rozwiń wszystkie* / *Zwiń wszystkie* robi to dla całej listy. Kolejność zmienia się strzałkami ↑ ↓ przy wierszu albo przeciąganiem za uchwyt. Rozwinięte zadanie można edytować tak samo jak kafelek w Linii: treść, rozwiązania i nazwę.
 - **Zadania w spisie treści.** W spisie szczegółowym zwinięty rozdział ma na końcu sektora małą kuleczkę zadań, a rozwinięty pokazuje listę zadań w mniejszej formie. Klik w zadanie przewija do listy, rozwija ją i otwiera to zadanie. Przycisk *Z* w nagłówku spisu chowa albo pokazuje zadania.
-- **Źródła zwinięte.** Kafelki w ścieżce i w Skrypcie nie pokazują już listy źródeł pod treścią. Zamiast niej w prawym dolnym rogu stoi mała książka z liczbą źródeł i strzałką; kliknięcie rozwija listę (z podglądem po najechaniu i skokiem do PDF), drugie ją chowa.
+- **Źródła zwinięte.** Kafelki w ścieżce nie pokazują już listy źródeł pod treścią. Zamiast niej w prawym dolnym rogu stoi mała książka z liczbą źródeł i strzałką; kliknięcie rozwija listę (z podglądem po najechaniu i skokiem do PDF), drugie ją chowa.
 - **Zadania w każdej powtórce sektora.** Wszystkie zadania sektora wchodzą teraz do każdej jego powtórki, także te douczone później. Dotąd wracały tylko w co trzeciej powtórce rozszerzonej i po kilka, więc prawie się ich nie widziało. Powtórki rozszerzone zmieniają się teraz na przemian: test czatem i trudny tryb. Ustawienie *Zadań w powtórce* zniknęło, bo nie jest już potrzebne.
 - **Spis w widoku Nauka: ogólny i szczegółowy.** Jak w Linii, dwa przyciski w nagłówku spisu: ogólny pokazuje sektory i rozdziały, szczegółowy dokłada kafelki i zadania (zadania mniejszą czcionką). Wybór jest zapamiętywany.
+
+- **Zwinięte przykłady w Linii.** Nowy przycisk *Zwiń przykłady* w nagłówku Linii. Przykłady (także fuzje-przykłady) zwijają się do jednego krótkiego wiersza z nazwą; klik rozwija jeden przykład, a strzałka w jego prawym górnym rogu zwija go z powrotem. Wybór jest zapamiętywany.
+- **Tylko dwa widoki: Linia i Nauka.** Widoki Mapa i Skrypt zostały usunięte z listy widoków. Tryb mapowania w nauce zostaje bez zmian.
 
 ### Poprawki
 - **Odstęp 0 to naprawdę zero.** Notatka miała własny, stały margines, więc nawet po ustawieniu 0 w *Ustawienia → Linia* zostawała przerwa. Teraz odstępem rządzi tylko ustawienie. Wygląd domyślny się nie zmienia (*Wokół notatek* ma teraz domyślnie 54 px, czyli tyle, ile wcześniej dawał tamten margines).
@@ -18,3 +21,4 @@
 - **Przeciąganie w Linii nie skacze.** Gdy przy przeciąganiu kafelka widok sam przewijał się przy brzegu okna, Linia cofała go z powrotem w górę i nie dało się zjechać niżej. Teraz przewija się normalnie.
 - **Lista zadań nie znika po upuszczeniu.** Po zmianie kolejności albo wstawieniu zadania lista na chwilę znikała i rysowała się od nowa. Teraz zostaje na miejscu, od razu w nowej kolejności.
 - **Nowe kafelki nie znikają w trakcie douczania.** Po wybraniu *Doucz zmienione* znikała z karty sektora opcja douczenia nowych kafelków i zadań. Teraz zostaje jako *Dołącz do douczania (N)*: nowe dołączają do trwającego douczania (wraca mapowanie), a test douczania obejmuje jedne i drugie.
+- **Spis w widoku Nauka jak prawdziwy spis treści.** Podrozdziały są teraz wcięte pod swoim rozdziałem i wyraźnie mniejsze (każdy kolejny poziom mniejszy), sektor stoi pod rozdziałem, od którego się zaczyna, a jego wiersz jest lżejszy i zwarty: nazwa, a z prawej termin.
