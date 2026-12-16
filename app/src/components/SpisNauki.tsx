@@ -11,7 +11,7 @@ import { Icon } from './Icon'
  *  poziom rozdziału, w którym stoją (0 = przed pierwszym rozdziałem). */
 type Pozycja = { gl: number } & (
   | { rodzaj: 'sektor'; klucz: string; s: JednostkaNauki }
-  | { rodzaj: 'rozdzial'; klucz: string; n: PathNode; tekst: string; poziom: number; s?: JednostkaNauki }
+  | { rodzaj: 'rozdzial'; klucz: string; n: PathNode; tekst: string; poziom: number; s?: JednostkaNauki; start?: boolean }
   | { rodzaj: 'kafelek'; klucz: string; nodeId?: string; zadanieId?: string; tekst: string; typ?: string; s?: JednostkaNauki }
 )
 
@@ -29,6 +29,14 @@ function czytaj(): boolean {
     return true
   }
 }
+
+const etapSektora = (s: JednostkaNauki) =>
+  s.etap === 'powtorki' && s.termin ? opisDni(dniDo(s.termin)) : ETAP_SEKTORA[s.etap]
+
+/** Pionowe kreski z lewej — po jednej na każdy rozdział, w którym wiersz
+ *  się zawiera; widać od razu, co do czego należy. */
+const prowadnice = (n: number): React.CSSProperties =>
+  n > 0 ? ({ '--prowadnice': `${n * KROK}px` } as React.CSSProperties) : {}
 
 /** Gdzie w środku stoi pozycja spisu. */
 const celPozycji = (p: Pozycja) =>
@@ -117,13 +125,12 @@ export function SpisNauki({
       const nowySektor = !!s && s !== poprzedni && !byl.has(s.id)
       if (s && nowySektor) byl.add(s.id)
       poprzedni = s
-      // sektor zaczynający się od rozdziału staje POD nim — zawiera się w nim,
-      // a nie wisi nad nim jak osobny rozdział
+      // sektor zaczynający się od rozdziału nie dostaje osobnego wiersza:
+      // ten rozdział JEST sektorem (kropka i termin w jego wierszu)
       if (s && nowySektor && n.kind !== 'heading') out.push({ rodzaj: 'sektor', klucz: `s:${s.id}`, s, gl })
       if (n.kind === 'heading') {
         gl = n.level
-        out.push({ rodzaj: 'rozdzial', klucz: n.id, n, tekst: n.text || 'rozdział', poziom: n.level, s, gl })
-        if (s && nowySektor) out.push({ rodzaj: 'sektor', klucz: `s:${s.id}`, s, gl })
+        out.push({ rodzaj: 'rozdzial', klucz: n.id, n, tekst: n.text || 'rozdział', poziom: n.level, s, gl, start: !!s && nowySektor })
       } else if (n.kind === 'block') {
         const c = kafelek.get(n.conceptId)
         out.push({ rodzaj: 'kafelek', klucz: n.id, nodeId: n.id, tekst: n.nazwa ?? c?.name ?? 'kafelek', typ: c?.type, s, gl })
@@ -178,6 +185,7 @@ export function SpisNauki({
   }, [biezacy])
 
   const idz = (p: Pozycja) => {
+    if (p.rodzaj === 'rozdzial' && p.start && p.s) onWybierzSektor?.(p.s.id)
     if (p.rodzaj === 'sektor') {
       onWybierzSektor?.(p.s.id)
       const pierwszy = pozycje[pozycje.indexOf(p) + 1]
@@ -229,10 +237,9 @@ export function SpisNauki({
         {pozycje.map((p) => {
           const styl = p.s ? ({ '--sektor': p.s.kolor ?? '#7a869a' } as React.CSSProperties) : undefined
           if (p.rodzaj === 'sektor') {
-            const etap =
-              p.s.etap === 'powtorki' && p.s.termin ? opisDni(dniDo(p.s.termin)) : ETAP_SEKTORA[p.s.etap]
+            const etap = etapSektora(p.s)
             return (
-              <li key={p.klucz} className="sn-sektor-w" style={{ ...styl, marginLeft: p.gl * KROK }}>
+              <li key={p.klucz} className="sn-sektor-w" style={{ ...styl, ...prowadnice(p.gl), paddingLeft: 12 + p.gl * KROK }}>
                 <button
                   className={`sn-sektor ${wybrany === p.s.id ? 'wybrany' : ''}`}
                   title="Pokaż sektor w panelu z prawej"
@@ -246,18 +253,28 @@ export function SpisNauki({
             )
           }
           const def = p.rodzaj === 'kafelek' && p.typ ? typy.def(p.typ) : undefined
+          const start = p.rodzaj === 'rozdzial' && p.start && p.s ? p.s : undefined
+          // ile rozdziałów obejmuje wiersz — tyle pionowych prowadnic z lewej
+          const glebia = p.rodzaj === 'rozdzial' ? p.poziom - 1 : p.gl
           return (
-            <li key={p.klucz} className={`sn-w ${p.s ? 'w-sektorze' : ''} ${p.rodzaj === 'kafelek' && p.zadanieId ? 'sn-zadanie-w' : ''}`} style={styl}>
+            <li
+              key={p.klucz}
+              className={`sn-w ${p.s ? 'w-sektorze' : ''} ${p.rodzaj === 'kafelek' && p.zadanieId ? 'sn-zadanie-w' : ''}`}
+              style={{ ...styl, ...prowadnice(glebia) }}
+            >
               <button
                 className={`sn-poz ${p.rodzaj === 'rozdzial' ? `sn-rozdzial poziom-${Math.min(p.poziom, 4)}` : 'sn-kafelek'} ${
-                  biezacy === p.klucz ? 'biezaca' : ''
-                }`}
+                  start ? `sn-start ${wybrany === start.id ? 'wybrany' : ''}` : ''
+                } ${biezacy === p.klucz ? 'biezaca' : ''}`}
+                title={start ? `Sektor ${start.nazwa}: klik pokazuje go w panelu z prawej` : undefined}
                 // rozdział: wcięty wg poziomu; kafelek: o krok głębiej niż jego rozdział
                 style={{ paddingLeft: 12 + (p.rodzaj === 'rozdzial' ? (p.gl - 1) * KROK : p.gl * KROK + 6) }}
                 onClick={() => idz(p)}
               >
                 {def && <span className="sn-typ" style={{ background: def.color }} />}
+                {start && <span className="sn-kropka" />}
                 <span className="sn-tekst">{p.tekst}</span>
+                {start && <span className="sn-etap">{etapSektora(start)}</span>}
                 {p.rodzaj === 'kafelek' && p.zadanieId && <span className="sn-mini">zadanie</span>}
               </button>
             </li>

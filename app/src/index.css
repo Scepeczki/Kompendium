@@ -11861,19 +11861,18 @@ button.sciaga-punkt:hover {
   font-size: 11px;
   color: var(--muted);
 }
-.sn-w {
+.sn-w,
+.sn-sektor-w {
   position: relative;
 }
-.sn-w.w-sektorze::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--sektor);
-  opacity: 0.85;
+/* prowadnice: pionowa kreska pod każdym rozdziałem, w którym wiersz się
+   zawiera — podrozdział widać „w środku” rozdziału */
+.sn-w[style*='--prowadnice'],
+.sn-sektor-w[style*='--prowadnice'] {
+  background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 14px);
+  background-position: 17px 0;
+  background-size: var(--prowadnice) 100%;
+  background-repeat: no-repeat;
 }
 .sn-poz {
   display: flex;
@@ -11897,33 +11896,60 @@ button.sciaga-punkt:hover {
 .sn-poz.biezaca {
   color: var(--accent-ink);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  font-weight: 600;
 }
-/* rozdziały: im głębiej, tym mniejsze i ciszej — podrozdział zawiera się
-   w rozdziale (wcięcie liczy spis wg poziomu) */
+/* rozdziały: rozdział duży i mocny, podrozdział wyraźnie mniejszy i cichszy */
 .sn-rozdzial {
   font-weight: 700;
   color: var(--ink);
-  font-size: 15px;
-  padding-top: 8px;
+  font-size: 14.5px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.sn-w:has(> .sn-rozdzial.poziom-1) {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.sn-w:first-child:has(> .sn-rozdzial.poziom-1) {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 .sn-rozdzial.poziom-2 {
-  font-weight: 650;
-  font-size: 13.5px;
-  padding-top: 5px;
+  font-weight: 500;
+  font-size: 13px;
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 .sn-rozdzial.poziom-3 {
-  font-weight: 600;
+  font-weight: 400;
   font-size: 12.5px;
   color: var(--ink-soft);
-  padding-top: 3px;
+  padding-top: 2px;
+  padding-bottom: 2px;
 }
 .sn-rozdzial.poziom-4 {
-  font-weight: 600;
+  font-weight: 400;
   font-size: 12px;
-  font-style: italic;
-  color: var(--ink-soft);
-  padding-top: 2px;
+  color: var(--muted);
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+/* rozdział, od którego zaczyna się sektor: kropka w barwie sektora i termin */
+.sn-start .sn-kropka {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+.sn-poz .sn-etap {
+  flex: none;
+  font-size: 11px;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--muted);
+}
+.sn-start.wybrany {
+  background: color-mix(in srgb, var(--sektor) 14%, transparent);
 }
 .sn-typ {
   width: 7px;

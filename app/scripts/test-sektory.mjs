@@ -157,7 +157,7 @@ await podaj(page, 'Zbiory')
 await page.waitForTimeout(500)
 d = await baza()
 check('z rozdziału powstaje sektor', d.nauka.find((j) => j.nazwa === 'Zbiory')?.wezly.join() === 'hB,nb1,nb2', d.nauka.find((j) => j.nazwa === 'Zbiory')?.wezly.join())
-check('Spis: nowy sektor od razu w spisie', (await page.locator('.spis-nauki .sn-sektor:has-text("Zbiory")').count()) === 1)
+check('Spis: nowy sektor od razu w spisie, w wierszu swojego rozdziału (bez osobnej plakietki)', (await page.locator('.spis-nauki .sn-start').count()) === 1 && (await page.locator('.spis-nauki .sn-sektor').count()) === 1)
 await page.click('.ws-wiersz[data-seg="nx1"] .ws-os', { position: { x: 10, y: 12 } })
 check('klik na osi zaznacza, zaznaczenie widać w panelu', (await page.locator('.ws-wiersz.zaznaczony').count()) === 1 &&
   (await page.locator('.panel-nauki-akcje .btn-primary').innerText()).includes('(1)'))
